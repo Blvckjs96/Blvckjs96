@@ -26,6 +26,17 @@ Human in the Loop: the AI proposes, a person decides, and only then does the sys
 - **AI and agents:** Python, FastAPI, MCP, Ollama, Qdrant
 - **Full-stack:** React, Vite, Three.js, Tailwind CSS, Node.js, Cloudflare Workers and D1
 
+## Experience
+
+- CTO, Engenium — Dec 2025–Present
+- Intern, SuperINTRO — Nov 2024–Jan 2025
+- Freelance Full-Stack Developer — 2023–Present
+
+## Education
+
+- B.S. Computer Science, Texas A&M University — 2025
+- A.S. Computer Science, Houston Community College — 2022
+
 ## Featured
 
 - **[Argo](https://jasonngdev.com/#projects)**: an approval-gated personal assistant. In development; the source is private, and a full case study is coming to the website.
