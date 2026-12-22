@@ -201,8 +201,10 @@ def hero(theme, grid, stats):
 LANG_ICONS = json.loads((TOOLS / "lang-icons.json").read_text())  # simple-icons (CC0) glyphs, 24x24
 K = 760 / 880  # the reference is drawn on 880x520; same layout, scaled so labels stay legible on a phone
 # the reference's five orbits: (rx, period s, start offset s, planets it holds)
-# languages fill them by share, biggest innermost; each orbit outward holds more, smaller planets
-ORBITS = [(130, 18.0, 0.0, 1), (180, 29.3, 18.1, 2), (230, 42.4, 10.0, 3), (280, 56.9, 48.6, 5), (330, 72.8, 34.4, 7)]
+# languages fill them by share, biggest innermost; each orbit outward holds more, smaller planets.
+# Start offsets picked by a search so the still frame (reduced motion) has no overlapping labels,
+# on desktop or phone, for the language mix of 2026-12-21; a big shift in the mix may need a re-pick.
+ORBITS = [(130, 18.0, 0.0, 1), (180, 29.3, 0.0, 2), (230, 42.4, 7.07, 3), (280, 56.9, 28.45, 5), (330, 72.8, 6.07, 7)]
 
 
 def ellipse_at(cx, cy, rx, ry, frac):
@@ -241,12 +243,14 @@ def planet(t, i, j, lang, pct, color, moons, top, cx, cy):
     moon = "".join(f'<g class="mo{m}"><circle cx="{f(r + 9 + 7 * m)}" r="2.3" fill="{t["muted"]}"/></g>' for m in range(moons))
     # labels sit below on even orbits and above on odd ones, so neighbouring orbits rarely collide;
     # trace languages (<0.1%) get a quieter name-only label
-    ly = r + 14 if i % 2 == 0 else -(r + 6)
-    lab = (f'font-size="12" fill="{t["text"]}">{lang} {share(pct)}' if pct >= .1 else
-           f'font-size="10" fill="{t["muted"]}">{lang}')
+    # hanging baseline below, so the label clears the planet at any font size (the phone rule enlarges it)
+    ly = f'y="{f(r + 4)}" dominant-baseline="hanging"' if i % 2 == 0 else f'y="{f(-(r + 6))}"'
+    # on a phone only the 1%+ languages keep a label; the rest show their logo alone
+    lab = (f'class="{"lb" if pct >= 1 else "ls"}" font-size="12" fill="{t["text"]}">{lang} {share(pct)}' if pct >= .1 else
+           f'class="ls" font-size="10" fill="{t["muted"]}">{lang}')
     body = (f'<g class="pl{i}" style="animation-delay:-{ahead}s" transform="translate({f(x)} {f(y)})">'
             f'<circle r="{f(r)}" fill="{color}"/><circle r="{f(r)}" fill="url(#shade)"/>{mark}{moon}'
-            f'<text y="{f(ly)}" text-anchor="middle" font-family="{MONO}" {lab}</text></g>')
+            f'<text {ly} text-anchor="middle" font-family="{MONO}" {lab}</text></g>')
     return body
 
 
@@ -292,7 +296,9 @@ def solar(theme, photo_b64, data):
         svg_open(W, H, "Languages in orbit",
                  f"Jason's photo at the centre as the sun, ringed in amber. Planets are the languages across all his GitHub repos, "
                  f"biggest share on the innermost orbit: {shares}. Moons are repos, comets are recent pushes: {', '.join(recent)}."),
-        f"<defs>{gd}{clip}{defs}</defs><style>{css}</style>", gb,
+        f"<defs>{gd}{clip}{defs}</defs><style>{css}"
+        # GitHub shrinks the image to ~45% on a phone: SVG media queries see that rendered width
+        "@media (max-width:500px){.ls{display:none}.lb{font-size:24px}}</style>", gb,
         f'<g fill="{t["star"]}" fill-opacity=".45">{stars}</g>',
         f'<text x="24" y="38" font-family="{MONO}" font-size="13" letter-spacing="1.6" fill="{t["muted"]}">SOLAR SYSTEM · @{login.upper()}</text>',
         "".join(r for r, _ in rings),
