@@ -556,7 +556,7 @@ def button(kind, theme):
 STRIP_W = 720  # natural width: GitHub shows these at 720 px on desktop and scales them to the column on a phone
 SECTIONS = [("01", "Experience · Education"), ("02", "Selected work"), ("03", "The city I built this year"),
             ("04", "My stack in orbit"), ("05", "Work with me")]
-HEADLINE = ("Full-stack developer building AI ", "that ", "asks before it acts.")
+HEADLINE = ("Full-stack developer ", "building AI that ", "asks before it acts.")
 
 
 def sg_width(s, size):
@@ -564,18 +564,15 @@ def sg_width(s, size):
 
 
 def headline(theme):
-    """The one-line pitch on two lines, so it stays about 16 px on a phone; "asks before it acts." in amber."""
+    """The pitch stacked on three lines, the last, "asks before it acts.", in amber. Narrow on purpose:
+    a phone scales it down only a little, so it stays the biggest type there (about 30 px)."""
     t = THEMES[theme]
-    size = 34
-    l1, l2, hot = HEADLINE
-    # as wide as the longer line only, so a phone scales it down less (about 20 px there)
-    W, H = math.ceil(max(sg_width(l1.strip(), size), sg_width(l2 + hot, size))) + 4, 92
-    assert W <= STRIP_W
+    size, lead = 34, 44
+    W, H = math.ceil(max(sg_width(l.strip(), size) for l in HEADLINE)) + 4, 38 + 2 * lead + 10
     text = "".join(HEADLINE)
     return "".join([svg_open(W, H, text, text),
-                    sg_text(l1.strip(), 0, 38, size, t["text"]),
-                    sg_text(l2, 0, 82, size, t["text"]),
-                    sg_text(hot, sg_width(l2, size), 82, size, t["amber"]), "</svg>"])
+                    *(sg_text(l.strip(), 0, 38 + k * lead, size, t["amber"] if k == 2 else t["text"]) for k, l in enumerate(HEADLINE)),
+                    "</svg>"])
 
 
 def section(theme, num, title):
@@ -584,8 +581,8 @@ def section(theme, num, title):
     t = THEMES[theme]
     W, H = STRIP_W, 48
     x2 = 56 + sg_width(title, 28) + 18
-    zoom = 1.7
-    assert x2 * zoom < W - 40, title
+    zoom = 1.8  # ~22 px on a phone: above the 17 px body, below the headline
+    assert (x2 - 18) * zoom < W, title
     rule = ("#ffffff", .55) if theme == "dark" else ("#ffffff", 1)
     return "".join([
         svg_open(W, H, f"{num} {title}", f"{num} {title}"),
@@ -598,7 +595,7 @@ def section(theme, num, title):
         sg_text(title, 56, 34, 28, t["text"]), "</g>",
         *(f'<g class="{c}"><rect x="{f(x)}" y="24" width="{f(W - x)}" height="1.5" fill="url(#r)"/>'
           f'<rect x="{f(x)}" y="25.5" width="{f((W - x) * .6)}" height="1" fill="url(#h)" opacity=".5"/></g>'
-          for c, x in (("d", x2), ("p", x2 * zoom))),
+          for c, x in (("d", x2), ("p", x2 * zoom)) if x < W - 40),
         "</svg>"])
 
 

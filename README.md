@@ -20,13 +20,13 @@ Full-stack products and local-first AI systems: agents, memory, and media pipeli
   <img alt="01 Experience · Education" src="assets/section-01-light.svg">
 </picture>
 
-### Experience
+**Experience**
 
 - **CTO**, Engenium `Dec 2025 ⁠–⁠ Present`
 - **Intern**, SuperINTRO `Nov 2024 ⁠–⁠ Jan 2025`
 - **Freelance Full-Stack Developer** `2023 ⁠–⁠ Present`
 
-### Education
+**Education**
 
 - **B.S. Computer Science**, Texas A&M University `2025`
 - **A.S. Computer Science**, Houston Community College `2022`
