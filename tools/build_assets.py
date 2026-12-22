@@ -67,6 +67,11 @@ def name_block(size, lead, **kw):
     svg = "".join(sg_text(w, 0, cap + i * lead, size, font=JM, **kw) for i, w in enumerate(("Jason", "Nguyen")))
     return svg, width, cap
 MOTION = "@media (prefers-reduced-motion: no-preference){%s}"
+# GitHub shrinks these images to about 36-40% on a phone; SVG media queries see that rendered width,
+# so small text grows there (PHONE_HERO / PHONE_CITY), as the solar labels do
+PHONE_HERO = ("@media (max-width:500px){.hc{font-size:22px}.hh{font-size:26px}.hs{font-size:24px}"
+              ".hl{font-size:18px;letter-spacing:.5px}.hv{font-size:36px}.tg{transform:scale(1.25);transform-origin:40px 372px}}")
+PHONE_CITY = "@media (max-width:500px){.cc{font-size:20px}.cl{font-size:18px}}"
 
 def f(v):
     return f"{v:.1f}".rstrip("0").rstrip(".")
@@ -162,8 +167,8 @@ def hero(theme, grid, stats):
     for k, (label, value) in enumerate(cells):
         x = 40 + k * 222
         gate = label == "APPROVAL GATE"
-        strip.append(f'<text x="{x}" y="418" font-family="{MONO}" font-size="12" letter-spacing="2.5" fill="{t["muted"]}">{label}</text>'
-                     f'<text x="{x}" y="452" font-family="{MONO}" font-size="28" font-weight="700" fill="{t["amber"] if gate else t["text"]}">{value}</text>')
+        strip.append(f'<text class="hl" x="{x}" y="418" font-family="{MONO}" font-size="12" letter-spacing="2.5" fill="{t["muted"]}">{label}</text>'
+                     f'<text class="hv" x="{x}" y="452" font-family="{MONO}" font-size="28" font-weight="700" fill="{t["amber"] if gate else t["text"]}">{value}</text>')
         if k < 3:
             strip.append(f'<circle cx="{x + 196}" cy="442" r="2.5" fill="{t["teal"]}"/>')
     css = MOTION % (gcss +
@@ -179,13 +184,13 @@ def hero(theme, grid, stats):
                  "Hello, world. I'm Jason Nguyen, in teal # characters, beside a halftone dot portrait in a scan ring. "
                  f"Python / TypeScript / React. AI that asks before it acts. Repositories: {stats['repositories']}. "
                  f"Contributions: {stats['contributions']}. Systems building: 4. Approval gate: Human."),
-        f"<defs>{gd}</defs><style>{css}</style>", gb,
-        f'<text x="40" y="50" font-family="{MONO}" font-size="13" letter-spacing="2" fill="{t["muted"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
-        f'<text x="920" y="50" text-anchor="end" font-family="{MONO}" font-size="13" letter-spacing="1" fill="{t["muted"]}">@Blvckjs96</text>',
-        f'<g class="nm"><text x="40" y="104" font-family="{MONO}" font-size="20" letter-spacing="3" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
+        f"<defs>{gd}</defs><style>{css}{PHONE_HERO}</style>", gb,
+        f'<text class="hc" x="40" y="50" font-family="{MONO}" font-size="13" letter-spacing="2" fill="{t["muted"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
+        f'<text class="hc" x="920" y="50" text-anchor="end" font-family="{MONO}" font-size="13" letter-spacing="1" fill="{t["muted"]}">@Blvckjs96</text>',
+        f'<g class="nm"><text class="hh" x="40" y="104" font-family="{MONO}" font-size="20" letter-spacing="3" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
         name_dots(t, 40, 124),
-        f'<text x="40" y="340" font-family="{MONO}" font-size="16" fill="{t["muted"]}">Python / TypeScript / React</text>',
-        sg_text("AI that asks before it acts.", 40, 372, 24, t["text"]), "</g>",
+        f'<text class="hs" x="40" y="340" font-family="{MONO}" font-size="16" fill="{t["muted"]}">Python / TypeScript / React</text>',
+        '<g class="tg">', sg_text("AI that asks before it acts.", 40, 372, 24, t["text"]), "</g></g>",
         f'<g class="pt"><circle cx="{pcx}" cy="{pcy}" r="{R+4}" fill="{t["page"]}" fill-opacity=".45"/>',
         halftone(t, theme, pcx, pcy, R, grid), "</g>",
         # scan line: invisible in the static frame, only the animation shows it
@@ -360,17 +365,17 @@ def city(theme, data):
     ct = {"dark": ("#41d8c5", "#ccfbf1", "#5eead4"), "light": ("#0f766e", "#0f172a", "#475569")}[theme]
     n = data["contributions"]
     count = f"{n / 1000:.1f}".rstrip("0").rstrip(".") + "K" if n >= 1000 else str(n)
-    line = lambda y, s: f'<text x="34" y="{y}" font-family="{SANS}" font-size="12" font-weight="600" fill="{ct[2]}">{s}</text>'
+    line = lambda y, s: f'<text class="cl" x="34" y="{y}" font-family="{SANS}" font-size="12" font-weight="600" fill="{ct[2]}">{s}</text>'
     return "".join([
         svg_open(W, H, "Contribution City",
                  f"{n} contributions in the last year over {active} active days, busiest day {top}, "
                  "drawn as an isometric city: every cell is a day, taller means more contributions, the busiest day is amber."),
-        f"<defs>{gd}</defs><style>{css}</style>", gb,
-        f'<text x="34" y="52" font-family="{MONO}" font-size="11" font-weight="700" letter-spacing="2.2" fill="{ct[0]}">CONTRIBUTION CITY</text>',
+        f"<defs>{gd}</defs><style>{css}{PHONE_CITY}</style>", gb,
+        f'<text class="cc" x="34" y="52" font-family="{MONO}" font-size="11" font-weight="700" letter-spacing="2.2" fill="{ct[0]}">CONTRIBUTION CITY</text>',
         sg_text(count, 34, 86, 30, ct[1]),
-        f'<text x="34" y="108" font-family="{SANS}" font-size="12.5" font-weight="600" fill="{ct[2]}">contributions in the last year</text>',
+        f'<text class="cl" x="34" y="108" font-family="{SANS}" font-size="12.5" font-weight="600" fill="{ct[2]}">contributions in the last year</text>',
         line(140, f"{active} active days"), line(160, f"Busiest day: {top}"),
-        f'<text x="34" y="380" font-family="{MONO}" font-size="11" fill="{ct[2]}" opacity=".8">@Blvckjs96</text>',
+        f'<text class="cl" x="34" y="380" font-family="{MONO}" font-size="11" fill="{ct[2]}" opacity=".8">@Blvckjs96</text>',
         *cells, "</svg>"])
 
 
