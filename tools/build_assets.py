@@ -200,8 +200,9 @@ def hero(theme, grid, stats):
 # ---------------------------------------------------------------- solar system
 LANG_ICONS = json.loads((TOOLS / "lang-icons.json").read_text())  # simple-icons (CC0) glyphs, 24x24
 K = 760 / 880  # the reference is drawn on 880x520; same layout, scaled so labels stay legible on a phone
-# the reference's five orbits: (rx, period s, start offset s)
-ORBITS = [(130, 18.0, 0.0), (180, 29.3, 18.1), (230, 42.4, 10.0), (280, 56.9, 48.6), (330, 72.8, 34.4)]
+# the reference's five orbits: (rx, period s, start offset s, planets it holds)
+# languages fill them by share, biggest innermost; each orbit outward holds more, smaller planets
+ORBITS = [(130, 18.0, 0.0, 1), (180, 29.3, 18.1, 2), (230, 42.4, 10.0, 3), (280, 56.9, 48.6, 5), (330, 72.8, 34.4, 7)]
 
 
 def ellipse_at(cx, cy, rx, ry, frac):
@@ -210,13 +211,27 @@ def ellipse_at(cx, cy, rx, ry, frac):
     return cx + rx * math.cos(a), cy + ry * math.sin(a)
 
 
-def planet(t, i, lang, pct, color, moons, top, cx, cy):
-    rx0, dur, ahead = ORBITS[i]
+def orbit(t, i, cx, cy):
+    rx0, dur = ORBITS[i][:2]
     rx, ry = rx0 * K, rx0 * K / 2
-    r = (13 + 9.5 * math.sqrt(pct / top)) * K
     steps = 48  # shortcut: a 48-point polygon stands in for the ellipse path, invisible at this size
     keys = "".join(f"{100 * n / steps:.3f}%{{transform:translate({f(x)}px,{f(y)}px)}}"
                    for n, (x, y) in ((n, ellipse_at(cx, cy, rx, ry, n / steps)) for n in range(steps + 1)))
+    ring = (f'<ellipse cx="{cx}" cy="{cy}" rx="{f(rx)}" ry="{f(ry)}" fill="none" stroke="{t["orbit"]}" '
+            f'stroke-opacity=".3" stroke-dasharray="3 6"/>')
+    return ring, f".pl{i}{{animation:o{i} {dur}s linear infinite}}@keyframes o{i}{{{keys}}}"
+
+
+def share(pct):
+    return f"{pct:.0f}%" if pct >= 1 else f"{pct:.1f}%" if pct >= .1 else "&lt;0.1%"  # escaped: it goes straight into SVG text
+
+
+def planet(t, i, j, lang, pct, color, moons, top, cx, cy):
+    # j-th of the planets on orbit i: same speed, spaced evenly so they never bunch up
+    rx0, dur, ahead, n = ORBITS[i]
+    rx, ry = rx0 * K, rx0 * K / 2
+    ahead = (ahead + j * dur / n) % dur
+    r = (7 + 15 * math.sqrt(pct / top)) * K
     x, y = ellipse_at(cx, cy, rx, ry, ahead / dur)
     ink = "#1f2328" if lum(color) > .5 else "#ffffff"
     d = LANG_ICONS.get(lang)
@@ -224,14 +239,15 @@ def planet(t, i, lang, pct, color, moons, top, cx, cy):
     mark = (f'<path transform="translate({f(-s/2)} {f(-s/2)}) scale({s/24:.3f})" d="{d}" fill="{ink}"/>' if d else
             f'<text y="{f(r*.33)}" text-anchor="middle" font-family="{MONO}" font-size="{f(r*.85)}" font-weight="700" fill="{ink}">{lang[:2]}</text>')
     moon = "".join(f'<g class="mo{m}"><circle cx="{f(r + 9 + 7 * m)}" r="2.3" fill="{t["muted"]}"/></g>' for m in range(moons))
-    label = "<1%" if pct < .5 else f"{pct:.0f}%"
+    # labels sit below on even orbits and above on odd ones, so neighbouring orbits rarely collide;
+    # trace languages (<0.1%) get a quieter name-only label
+    ly = r + 14 if i % 2 == 0 else -(r + 6)
+    lab = (f'font-size="12" fill="{t["text"]}">{lang} {share(pct)}' if pct >= .1 else
+           f'font-size="10" fill="{t["muted"]}">{lang}')
     body = (f'<g class="pl{i}" style="animation-delay:-{ahead}s" transform="translate({f(x)} {f(y)})">'
             f'<circle r="{f(r)}" fill="{color}"/><circle r="{f(r)}" fill="url(#shade)"/>{mark}{moon}'
-            f'<text y="{f(r + 15)}" text-anchor="middle" font-family="{MONO}" font-size="13" fill="{t["text"]}">{lang} {label}</text></g>')
-    ring = (f'<ellipse cx="{cx}" cy="{cy}" rx="{f(rx)}" ry="{f(ry)}" fill="none" stroke="{t["orbit"]}" '
-            f'stroke-opacity=".3" stroke-dasharray="3 6"/>')
-    css = f".pl{i}{{animation:o{i} {dur}s linear infinite}}@keyframes o{i}{{{keys}}}"
-    return ring, body, css
+            f'<text y="{f(ly)}" text-anchor="middle" font-family="{MONO}" {lab}</text></g>')
+    return body
 
 
 def solar(theme, photo_b64, data):
@@ -241,10 +257,16 @@ def solar(theme, photo_b64, data):
     login = "Blvckjs96"
     langs = data["languages"]
     total = sum(l["size"] for l in langs) or 1
-    top5 = [(l["name"], 100 * l["size"] / total, l["color"] or t["teal"]) for l in langs[:5]]
+    room = sum(o[3] for o in ORBITS)
+    # shortcut: languages past the 18 slots are dropped (smallest first); add an orbit if that ever bites
+    shown = [(l["name"], 100 * l["size"] / total, l["color"] or t["teal"]) for l in langs if l["size"]][:room]
+    top = shown[0][1]
+    slots = [(i, j) for i, o in enumerate(ORBITS) for j in range(o[3])]
+    used = sorted({i for i, _ in slots[:len(shown)]})
+    rings = [orbit(t, i, cx, cy) for i in used]
     # moons = repos whose main language it is, at most two like the reference
-    moons = {n: min(2, data["primary"].count(n)) for n, _, _ in top5}
-    parts = [planet(t, i, n, p, c, moons[n], top5[0][1], cx, cy) for i, (n, p, c) in enumerate(top5)]
+    bodies = [(i, planet(t, i, j, n, p, c, min(2, data["primary"].count(n)), top, cx, cy))
+              for (i, j), (n, p, c) in zip(slots, shown)]
     recent = [r for r in data["recent"] if r.lower() != login.lower()][:3]
     a, b = (-60 * K, 90 * K), (1000 * K, 230 * K)  # the reference's path, 30 px lower to clear the title
     comet_svg = "".join(
@@ -254,7 +276,7 @@ def solar(theme, photo_b64, data):
     gd, gb, gcss = glass(t, W, H, 28, glow_at=(cx, cy), drift=22)
     rng = random.Random(7)
     stars = "".join(f'<circle cx="{rng.randint(20, W-20)}" cy="{rng.randint(20, H-20)}" r="{rng.choice((0.6, 0.9, 1.2))}"/>' for _ in range(60))
-    css = MOTION % (gcss + "".join(c for _, _, c in parts) +
+    css = MOTION % (gcss + "".join(c for _, c in rings) +
                     # moons, sun pulse and comets as in the reference
                     ".mo0{animation:sp0 4s linear infinite}.mo1{animation:sp0 6s linear infinite}@keyframes sp0{to{transform:rotate(360deg)}}"
                     f".sp{{transform-origin:{cx}px {cy}px;animation:sp 4s ease-in-out infinite}}@keyframes sp{{50%{{transform:scale(1.12)}}}}"
@@ -265,17 +287,17 @@ def solar(theme, photo_b64, data):
             f'<stop offset="1" stop-color="{t["amber"]}" stop-opacity="0"/></radialGradient>'
             '<radialGradient id="shade" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".3"/>'
             '<stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>')
-    shares = ", ".join(f"{n} {p:.0f}%" for n, p, _ in top5)
+    shares = ", ".join(f"{n} {share(p)}" for n, p, _ in shown)
     return "".join([
         svg_open(W, H, "Languages in orbit",
-                 f"Jason's photo at the centre as the sun, ringed in amber. Planets are his top languages across all his "
-                 f"GitHub repos: {shares}. Moons are repos, comets are recent pushes: {', '.join(recent)}."),
+                 f"Jason's photo at the centre as the sun, ringed in amber. Planets are the languages across all his GitHub repos, "
+                 f"biggest share on the innermost orbit: {shares}. Moons are repos, comets are recent pushes: {', '.join(recent)}."),
         f"<defs>{gd}{clip}{defs}</defs><style>{css}</style>", gb,
         f'<g fill="{t["star"]}" fill-opacity=".45">{stars}</g>',
         f'<text x="24" y="38" font-family="{MONO}" font-size="13" letter-spacing="1.6" fill="{t["muted"]}">SOLAR SYSTEM · @{login.upper()}</text>',
-        "".join(r for r, _, _ in parts),
+        "".join(r for r, _ in rings),
         # outer planets first, so inner ones pass in front
-        "".join(p for _, p, _ in reversed(parts)),
+        "".join(b for _, b in sorted(bodies, key=lambda b: -b[0])),
         f'<circle class="sp" cx="{cx}" cy="{cy}" r="{f(90*K)}" fill="url(#sg)"/>',
         f'<circle cx="{cx}" cy="{cy}" r="{f(38*K)}" fill="{t["amber"]}"/>',
         f'<image href="data:image/jpeg;base64,{photo_b64}" x="{f(cx-34*K)}" y="{f(cy-34*K)}" width="{f(68*K)}" height="{f(68*K)}" clip-path="url(#ph)"/>',
