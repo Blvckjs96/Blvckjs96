@@ -416,10 +416,12 @@ def icon(kind, c):
 def button(kind, theme):
     b = BTN[kind]
     c = b[theme]
-    W, H = 232, 72
+    H = 72
+    # width hugs the label so both pills have the same 27 px margin left of the icon and right of the text
+    W = round(64 + sum(SG["glyphs"][ch][0] for ch in b["label"]) * 23 / SG["upm"] + 27)
     # a short bright arc runs round the border, like the template's Visit button; static, it rests at the top left
-    css = MOTION % (".spec{animation:spec 7s ease-in-out infinite}@keyframes spec{0%,30%{transform:translateX(-130px)}100%{transform:translateX(260px)}}"
-                    ".run{animation:run 4.5s linear infinite}@keyframes run{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}")
+    spec = ".spec{animation:spec 7s ease-in-out infinite}@keyframes spec{0%%,30%%{transform:translateX(-130px)}100%%{transform:translateX(%dpx)}}" % (W + 30)
+    css = MOTION % (spec + ".run{animation:run 4.5s linear infinite}@keyframes run{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}")
     arc = (f'<rect class="run" x="2" y="2" width="{W-4}" height="{H-4}" rx="34" pathLength="100" fill="none" stroke="{c["glow"]}" '
            'stroke-width="{w}" stroke-opacity="{o}" stroke-linecap="round" stroke-dasharray="18 82"{x}/>')
     return "".join([
@@ -430,7 +432,8 @@ def button(kind, theme):
         '<linearGradient id="s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
         '<stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
         f'<clipPath id="c"><rect x="2" y="2" width="{W-4}" height="{H-4}" rx="34"/></clipPath>'
-        '<filter id="g" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter></defs><style>{css}</style>',
+        '<filter id="g" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>'
+        f'<style>{css}</style>',
         f'<rect x="2" y="2" width="{W-4}" height="{H-4}" rx="34" fill="url(#f)"/>',
         f'<g clip-path="url(#c)"><rect x="8" y="5" width="{W-16}" height="24" rx="12" fill="#fff" fill-opacity=".14"/>'
         f'<g class="spec"><rect x="0" y="-20" width="44" height="{H+40}" fill="url(#s)" transform="rotate(20 22 36)"/></g></g>',
