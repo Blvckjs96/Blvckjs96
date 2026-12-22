@@ -235,43 +235,51 @@ OUTER = [("Python", "", "python"), ("TypeScript", "", "typescript"), ("React", "
          ("Cloudflare", "Workers + D1", "cloudflare"), ("Qdrant", "vectors", "qdrant")]
 
 
-def orbit_ring(t, cx, cy, r, items, start, cls, fs, inner):
+def orbit_ring(t, cx, cy, rx, ry, items, start, cls, dur, fs, inner):
+    """Items riding one ellipse, like the solar-system reference: each planet only translates along the
+    path, so labels stay upright. The static frame is each planet's own spot; CSS keyframes take over in motion."""
+    steps = 48  # shortcut: a 48-point polygon stands in for the ellipse path, invisible at this size
+    pts = [(cx + rx * math.cos(math.radians(start - 360 * i / steps)), cy + ry * math.sin(math.radians(start - 360 * i / steps)))
+           for i in range(steps + 1)]
+    keys = "".join(f"{100 * i / steps:.3f}%{{transform:translate({f(x)}px,{f(y)}px)}}" for i, (x, y) in enumerate(pts))
     out = []
     for k, (name, sub, logo) in enumerate(items):
-        a = math.radians(start + 360 * k / len(items))
-        x, y = cx + r * math.cos(a), cy + r * math.sin(a)
+        a = math.radians(start - 360 * k / len(items))
+        x, y = cx + rx * math.cos(a), cy + ry * math.sin(a)
         lines = name.split("\n")
-        half = max(max(len(l) for l in lines) * fs * .31, len(sub) * 4.6, 46) + 4
         mark = system_badge(t, logo) if inner else LOGOS[logo]
         text = (f'<text y="{19 + fs + 2}" text-anchor="middle" font-family="{SANS}" font-size="{fs}" font-weight="700" fill="{t["text"]}">'
                 + "".join(f'<tspan x="0" dy="{0 if i == 0 else fs * 1.1:.0f}">{l}</tspan>' for i, l in enumerate(lines)) + "</text>")
         if sub:
             text += (f'<text y="{19 + fs + 2 + fs * 1.1 * (len(lines) - 1) + 17:.0f}" text-anchor="middle" font-family="{MONO}" '
                      f'font-size="13" fill="{t["muted"]}">{sub}</text>')
-        # transparent ring makes the group's box centred on the planet, so the label can counter-rotate in place
-        out.append(f'<g transform="translate({f(x)} {f(y)})"><g class="u{cls}"><circle r="{f(half)}" fill="none"/>{mark}{text}</g></g>')
-    return f'<g class="o{cls}">{"".join(out)}</g>'
+        delay = -dur * k / len(items)
+        out.append(f'<g class="m{cls}" style="animation-delay:{delay:.2f}s" transform="translate({f(x)} {f(y)})">{mark}{text}</g>')
+    css = f".m{cls}{{animation:e{cls} {dur}s linear infinite}}@keyframes e{cls}{{{keys}}}"
+    ring = (f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="none" stroke="{t["orbit"]}" '
+            f'stroke-opacity="{.35 if inner else .25}" stroke-dasharray="3 7"/>')
+    return ring, "".join(out), css
 
 
 def solar(theme, photo_b64):
     t = THEMES[theme]
-    W, H = 720, 700  # small viewBox so labels stay ~10-11px when GitHub scales it to 343px on a phone
-    cx, cy = 360, 340
+    W, H = 760, 600  # small viewBox so labels stay ~10px when GitHub scales it to 343px on a phone
+    cx, cy = 380, 300
+    # flattened orbits like the reference (it uses 2:1; 5:3 here so the inner labels clear the photo and its label)
+    r1, p1, c1 = orbit_ring(t, cx, cy, 200, 120, INNER, 90, 1, 40, 21, True)
+    r2, p2, c2 = orbit_ring(t, cx, cy, 320, 200, OUTER, 112.5, 2, 70, 21, False)
     gd, gb, gcss = glass(t, W, H, 28, glow_at=(cx, cy), drift=22)
     rng = random.Random(7)
     stars = "".join(f'<circle cx="{rng.randint(20, W-20)}" cy="{rng.randint(20, H-20)}" r="{rng.choice((0.8, 1, 1.3))}"/>' for _ in range(70))
-    comets = [((700, 40), (620, 66), "recent push"), ((700, 690), (640, 668), "PR awaiting approval")]
+    comets = [((W - 20, 40), (W - 100, 66), "recent push"), ((W - 20, H - 10), (W - 80, H - 32), "PR awaiting approval")]
     comet_svg = "".join(
         f'<g class="c{n}"><line x1="{a[0]}" y1="{a[1]}" x2="{b[0]}" y2="{b[1]}" stroke="{t["muted"]}" stroke-opacity=".6" stroke-width="1.5"/>'
         f'<circle cx="{b[0]}" cy="{b[1]}" r="4" fill="{t["text"]}"/>'
         f'<text x="{b[0] - 12}" y="{b[1]+5}" text-anchor="end" font-family="{MONO}" font-size="14" fill="{t["muted"]}">{label}</text></g>'
         for n, (a, b, label) in enumerate(comets))
     css = MOTION % (gcss +
-                    f".o1,.o2{{transform-origin:{cx}px {cy}px}}.u1,.u2{{transform-box:fill-box;transform-origin:center}}"
                     # timings from the solar-system reference: orbits of 18-73 s, a 4 s sun pulse, 12 s comets
-                    ".o1{animation:r 40s linear infinite}.u1{animation:r 40s linear infinite reverse}"
-                    ".o2{animation:r 70s linear infinite reverse}.u2{animation:r 70s linear infinite}"
-                    "@keyframes r{to{transform:rotate(360deg)}}"
+                    c1 + c2 +
                     f".sp{{transform-origin:{cx}px {cy}px;animation:sp 4s ease-in-out infinite}}@keyframes sp{{50%{{transform:scale(1.12)}}}}"
                     ".c0,.c1{animation:cm 12s linear infinite}.c1{animation-delay:-6s}"
                     "@keyframes cm{0%{opacity:0;transform:translate(-24px,-10px)}5%{opacity:1}60%{opacity:1}70%,100%{opacity:0;transform:none}}")
@@ -286,14 +294,12 @@ def solar(theme, photo_b64):
         f"<defs>{gd}{clip}{sun_glow}</defs><style>{css}</style>", gb,
         f'<g fill="{t["star"]}" fill-opacity=".45">{stars}</g>',
         f'<text x="32" y="46" font-family="{MONO}" font-size="16" letter-spacing="2" fill="{t["muted"]}">SOLAR SYSTEM · @Blvckjs96</text>',
-        f'<circle cx="{cx}" cy="{cy}" r="140" fill="none" stroke="{t["orbit"]}" stroke-opacity=".35" stroke-dasharray="3 7"/>',
-        f'<circle cx="{cx}" cy="{cy}" r="250" fill="none" stroke="{t["orbit"]}" stroke-opacity=".25" stroke-dasharray="3 7"/>',
+        r1, r2,
         comet_svg,
         f'<circle class="sp" cx="{cx}" cy="{cy}" r="110" fill="url(#sg)"/>',
         f'<image href="data:image/jpeg;base64,{photo_b64}" x="{cx-52}" y="{cy-52}" width="104" height="104" clip-path="url(#ph)"/>',
         f'<circle cx="{cx}" cy="{cy}" r="54" fill="none" stroke="{t["amber"]}" stroke-width="4"/>',
-        orbit_ring(t, cx, cy, 140, INNER, -90, 1, 21, True),
-        orbit_ring(t, cx, cy, 250, OUTER, -112.5, 2, 21, False),
+        p1, p2,
         f'<text x="32" y="{H-22}" font-family="{MONO}" font-size="13" fill="{t["muted"]}">inner = systems · outer = stack</text>',
         # drawn last so a passing label never covers it
         f'<rect x="{cx-98}" y="{cy+62}" width="196" height="32" rx="16" fill="{t["page"]}" fill-opacity=".8"/>',
