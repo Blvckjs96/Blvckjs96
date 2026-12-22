@@ -268,11 +268,13 @@ def solar(theme, photo_b64):
         for n, (a, b, label) in enumerate(comets))
     css = MOTION % (gcss +
                     f".o1,.o2{{transform-origin:{cx}px {cy}px}}.u1,.u2{{transform-box:fill-box;transform-origin:center}}"
-                    ".o1{animation:r 240s linear infinite}.u1{animation:r 240s linear infinite reverse}"
-                    ".o2{animation:r 420s linear infinite reverse}.u2{animation:r 420s linear infinite}"
+                    # timings from the solar-system reference: orbits of 18-73 s, a 4 s sun pulse, 12 s comets
+                    ".o1{animation:r 40s linear infinite}.u1{animation:r 40s linear infinite reverse}"
+                    ".o2{animation:r 70s linear infinite reverse}.u2{animation:r 70s linear infinite}"
                     "@keyframes r{to{transform:rotate(360deg)}}"
-                    ".c0,.c1{animation:cm 9s ease-in-out infinite alternate}.c1{animation-delay:-4s}"
-                    "@keyframes cm{from{transform:translate(-14px,-6px);opacity:.55}to{transform:translate(0,0);opacity:1}}")
+                    f".sp{{transform-origin:{cx}px {cy}px;animation:sp 4s ease-in-out infinite}}@keyframes sp{{50%{{transform:scale(1.12)}}}}"
+                    ".c0,.c1{animation:cm 12s linear infinite}.c1{animation-delay:-6s}"
+                    "@keyframes cm{0%{opacity:0;transform:translate(-24px,-10px)}5%{opacity:1}60%{opacity:1}70%,100%{opacity:0;transform:none}}")
     clip = f'<clipPath id="ph"><circle cx="{cx}" cy="{cy}" r="52"/></clipPath>'
     sun_glow = (f'<radialGradient id="sg"><stop offset="0" stop-color="{t["amber"]}" stop-opacity=".35"/>'
                 f'<stop offset="1" stop-color="{t["amber"]}" stop-opacity="0"/></radialGradient>')
@@ -287,7 +289,7 @@ def solar(theme, photo_b64):
         f'<circle cx="{cx}" cy="{cy}" r="140" fill="none" stroke="{t["orbit"]}" stroke-opacity=".35" stroke-dasharray="3 7"/>',
         f'<circle cx="{cx}" cy="{cy}" r="250" fill="none" stroke="{t["orbit"]}" stroke-opacity=".25" stroke-dasharray="3 7"/>',
         comet_svg,
-        f'<circle cx="{cx}" cy="{cy}" r="110" fill="url(#sg)"/>',
+        f'<circle class="sp" cx="{cx}" cy="{cy}" r="110" fill="url(#sg)"/>',
         f'<image href="data:image/jpeg;base64,{photo_b64}" x="{cx-52}" y="{cy-52}" width="104" height="104" clip-path="url(#ph)"/>',
         f'<circle cx="{cx}" cy="{cy}" r="54" fill="none" stroke="{t["amber"]}" stroke-width="4"/>',
         orbit_ring(t, cx, cy, 140, INNER, -90, 1, 21, True),
