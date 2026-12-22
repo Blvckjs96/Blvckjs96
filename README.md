@@ -1,7 +1,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg">
-  <img alt="Living Identity: &quot;Hello, world. I'm Jason Nguyen&quot; spelled in teal dots on a glass panel, beside a halftone dot portrait of Jason inside a slowly turning scan ring with one amber dot. Python / TypeScript / React. AI that asks before it acts. Current focus: Argo + Cine Studio. Systems building: 4. Approval gate: Human." src="assets/hero-light.svg" width="100%">
+  <img alt="Living Identity: &quot;Hello, world. I'm Jason Nguyen&quot; spelled in teal dots on a glass panel, beside a halftone dot portrait of Jason with one amber dot, inside a slowly turning scan ring. Python / TypeScript / React. AI that asks before it acts. A status line shows public repositories, contributions in the last year, systems building: 4, and approval gate: Human." src="assets/hero-light.svg" width="100%">
 </picture>
 
 # Jason Nguyen

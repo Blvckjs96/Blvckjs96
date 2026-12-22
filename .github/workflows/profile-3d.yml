@@ -20,14 +20,25 @@ jobs:
           USERNAME: ${{ github.repository_owner }}
           SETTING_JSON: tools/city-settings.json
       - run: python3 tools/glass_city.py profile-3d-contrib/profile-city.svg
-      - name: Commit the city only if it changed
+      - name: Refresh the hero's repository and contribution counts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api graphql -f login="${{ github.repository_owner }}" -f query='query($login: String!) { user(login: $login) {
+              repositories(ownerAffiliations: OWNER, privacy: PUBLIC) { totalCount }
+              contributionsCollection { contributionCalendar { totalContributions } } } }' \
+            --jq '{repositories: (.data.user.repositories.totalCount | tostring),
+                   contributions: (.data.user.contributionsCollection.contributionCalendar.totalContributions | tostring)}' \
+            > tools/profile-stats.json
+          python3 tools/build_assets.py
+      - name: Commit only if the city or the hero changed
         run: |
           git config user.name "Jason Nguyen"
           git config user.email "135927287+Blvckjs96@users.noreply.github.com"
-          git add profile-3d-contrib/
+          git add profile-3d-contrib/ assets/ tools/profile-stats.json
           if git diff --cached --quiet; then
             echo "No change"
           else
-            git commit -m "Update contribution city"
+            git commit -m "Update contribution city and hero counts"
             git push
           fi
