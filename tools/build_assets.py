@@ -27,6 +27,7 @@ MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
 SANS = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 FONTS = TOOLS / "fonts"
 SG = json.loads((FONTS / "space-grotesk-700.json").read_text())
+JM = json.loads((FONTS / "jetbrains-mono-800.json").read_text())  # the name's letters only
 FACES = [("JetBrains Mono", 400, "jetbrains-mono-400"), ("JetBrains Mono", 700, "jetbrains-mono-700"),
          ("Inter", 600, "inter-600"), ("Inter", 700, "inter-700")]
 
@@ -44,30 +45,27 @@ def font_faces(body):
     return f"<style>{''.join(css)}</style>" if css else ""
 
 
-def sg_text(s, x, y, size, fill, anchor="start", track=0, extra=""):
-    """Space Grotesk Bold text as one path. shortcut: no kerning pairs, fine for these short labels."""
-    k = size / SG["upm"]
-    adv = sum(SG["glyphs"][c][0] for c in s) * k + track * (len(s) - 1)
+def sg_text(s, x, y, size, fill, anchor="start", track=0, extra="", font=SG):
+    """Space Grotesk Bold (or `font`) text as paths. shortcut: no kerning pairs, fine for these short labels."""
+    k = size / font["upm"]
+    adv = sum(font["glyphs"][c][0] for c in s) * k + track * (len(s) - 1)
     x0 = x - (adv if anchor == "end" else adv / 2 if anchor == "middle" else 0)
     parts, cx = [], 0.0
     for c in s:
-        w, d = SG["glyphs"][c]
+        w, d = font["glyphs"][c]
         if d:
             parts.append(f'<path transform="translate({f(x0 + cx)} {f(y)}) scale({k:.5f} {-k:.5f})" d="{d}"/>')
         cx += w * k + track
     return f'<g fill="{fill}"{extra}>{"".join(parts)}</g>'
 
 
-def name_block(cap, gap, fill="inherit", grow=0):
-    """Jason / Nguyen in Space Grotesk Bold, cap height `cap`: what name_dots fills with its dot screen."""
-    k = cap / SG["cap"]
-    lines = []
-    for i, word in enumerate(("Jason", "Nguyen")):
-        width = sum(SG["glyphs"][c][0] for c in word) * k + 2 * (len(word) - 1)
-        # grow: px of extra weight, as a stroke in the glyphs' own (scaled) units
-        extra = f' stroke="{fill}" stroke-width="{grow / k * SG["cap"] / SG["upm"]:.0f}" stroke-linejoin="round"' if grow else ""
-        lines.append((sg_text(word, 0, cap + i * (cap + gap), cap / SG["cap"] * SG["upm"], fill, track=2, extra=extra), width))
-    return lines
+def name_block(size, lead, **kw):
+    """Jason / Nguyen in JetBrains Mono ExtraBold at `size` px, baselines `lead` apart; returns (svg, width, cap)."""
+    k = size / JM["upm"]
+    width = max(sum(JM["glyphs"][c][0] for c in w) * k for w in ("Jason", "Nguyen"))
+    cap = JM["cap"] * k
+    svg = "".join(sg_text(w, 0, cap + i * lead, size, font=JM, **kw) for i, w in enumerate(("Jason", "Nguyen")))
+    return svg, width, cap
 MOTION = "@media (prefers-reduced-motion: no-preference){%s}"
 
 def f(v):
@@ -108,25 +106,23 @@ def svg_open(w, h, title, desc):
 
 
 # ---------------------------------------------------------------- hero
-def name_dots(t, x0, y0, cap=72):
-    """Jason / Nguyen as Space Grotesk Bold outlines filled with a light dot screen (the Anthony Fu look),
-    over a faint dot field; the letters wipe in once from the left."""
-    pitch, gap, desc = 4.4, 20, 22  # desc: room for the g and y below the second line
-    # the glyphs are scaled paths, so the dot pattern can't fill them directly (it would scale too):
-    # they become a mask over a rect painted with the dots in hero coordinates
-    lines = name_block(cap, gap, "#fff", grow=2.5)
-    paths = f'<g transform="translate({x0} {y0})">{"".join(p for p, _ in lines)}</g>'
-    w = max(width for _, width in lines)
-    h = 2 * cap + gap + desc
-    ink = t["text"]
-    return (f'<defs><pattern id="nd" width="{pitch}" height="{pitch}" patternUnits="userSpaceOnUse">'
-            f'<circle cx="{pitch/2}" cy="{pitch/2}" r="1.3" fill="{ink}"/></pattern>'
-            f'<pattern id="nf" width="{pitch}" height="{pitch}" patternUnits="userSpaceOnUse">'
-            f'<circle cx="{pitch/2}" cy="{pitch/2}" r=".55" fill="{t["off"]}"/></pattern>'
-            f'<clipPath id="nc"><rect class="rv" x="{x0-6}" y="{y0-10}" width="{f(w+12)}" height="{h+20}"/></clipPath>'
-            f'<mask id="nm" maskUnits="userSpaceOnUse" x="{x0-10}" y="{y0-12}" width="{f(w+20)}" height="{h+24}">{paths}</mask></defs>'
-            f'<rect x="{x0-8}" y="{y0-12}" width="{f(w+16)}" height="{h+20}" fill="url(#nf)"/>'
-            f'<g clip-path="url(#nc)"><rect x="{x0-10}" y="{y0-12}" width="{f(w+20)}" height="{h+24}" fill="url(#nd)" mask="url(#nm)"/></g>')
+def name_dots(t, x0, y0, size=84):
+    """Jason / Nguyen like the reference: heavy monospace letters filled with a tiled # pattern and a
+    hairline outline, in teal; hero() slides the block in once."""
+    lead, desc = size * 1.1, size * .26  # desc: room for the g and y below the second line
+    # the glyphs are scaled paths, so a pattern can't fill them directly (it would scale with them):
+    # they become a mask over a rect tiled with # in hero coordinates
+    mask, w, cap = name_block(size, lead, fill="#fff")
+    k = size / JM["upm"]
+    outline, _, _ = name_block(size, lead, fill="none", extra=f' stroke="{t["teal"]}" stroke-width="{.5 / k:.1f}"')
+    h = cap + lead + desc
+    box = f'x="{x0-6}" y="{y0-8}" width="{f(w+12)}" height="{f(h+16)}"'
+    return (f'<defs><pattern id="nd" width="5" height="7" patternUnits="userSpaceOnUse">'
+            f'<path d="M1.7 1.2V6.2M3.5 1.2V6.2M.7 2.9H4.5M.7 4.6H4.5" stroke="{t["teal"]}" stroke-width=".75"/></pattern>'
+            f'<clipPath id="nc"><rect {box}/></clipPath>'
+            f'<mask id="nm" maskUnits="userSpaceOnUse" {box}><g transform="translate({x0} {y0})">{mask}</g></mask></defs>'
+            f'<g clip-path="url(#nc)"><rect {box} fill="url(#nd)" mask="url(#nm)"/>'
+            f'<g transform="translate({x0} {y0})" stroke-opacity=".55">{outline}</g></g>')
 
 
 def halftone(t, theme, cx, cy, R, grid):
@@ -171,26 +167,33 @@ def hero(theme, grid, stats):
         if k < 3:
             strip.append(f'<circle cx="{x + 196}" cy="442" r="2.5" fill="{t["teal"]}"/>')
     css = MOTION % (gcss +
-                    ".rv{transform-box:fill-box;transform-origin:0 0;animation:rv 1.6s cubic-bezier(.4,0,.2,1) both}@keyframes rv{from{transform:scaleX(0)}to{transform:scaleX(1)}}"
-                    f".scan{{transform-origin:{pcx}px {pcy}px;animation:scan 90s linear infinite}}@keyframes scan{{to{{transform:rotate(360deg)}}}}")
+                    # the reference's sequence, played once and resting on the finished frame:
+                    # portrait rises in, a scan line sweeps it, then the name block slides in from the left
+                    ".pt{animation:arrive 1.8s ease-out both}@keyframes arrive{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}"
+                    f".sw{{animation:sweep 2.4s linear .3s both}}@keyframes sweep{{0%{{opacity:0;transform:none}}15%{{opacity:.85}}100%{{opacity:0;transform:translateY({2*R}px)}}}}"
+                    ".nm{animation:name 1.4s ease-out 1.3s both}@keyframes name{from{opacity:0;transform:translateX(-15px)}to{opacity:1;transform:none}}"
+                    f".scan{{transform-origin:{pcx}px {pcy}px;animation:scan 60s linear infinite}}@keyframes scan{{to{{transform:rotate(360deg)}}}}"
+                    ".pl{animation:breathe 5s ease-in-out infinite}@keyframes breathe{50%{opacity:.35}}")
     return "".join([
         svg_open(W, H, "Jason Nguyen: Living Identity",
-                 "Hello, world. I'm Jason Nguyen, in a dot screen, beside a halftone dot portrait in a scan ring. "
+                 "Hello, world. I'm Jason Nguyen, in teal # characters, beside a halftone dot portrait in a scan ring. "
                  f"Python / TypeScript / React. AI that asks before it acts. Repositories: {stats['repositories']}. "
                  f"Contributions: {stats['contributions']}. Systems building: 4. Approval gate: Human."),
         f"<defs>{gd}</defs><style>{css}</style>", gb,
         f'<text x="40" y="50" font-family="{MONO}" font-size="13" letter-spacing="2" fill="{t["muted"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
         f'<text x="920" y="50" text-anchor="end" font-family="{MONO}" font-size="13" letter-spacing="1" fill="{t["muted"]}">@Blvckjs96</text>',
-        f'<text x="40" y="104" font-family="{MONO}" font-size="20" letter-spacing="3" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
-        name_dots(t, 42, 118),
+        f'<g class="nm"><text x="40" y="104" font-family="{MONO}" font-size="20" letter-spacing="3" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
+        name_dots(t, 40, 124),
         f'<text x="40" y="340" font-family="{MONO}" font-size="16" fill="{t["muted"]}">Python / TypeScript / React</text>',
-        sg_text("AI that asks before it acts.", 40, 372, 24, t["text"]),
-        f'<circle cx="{pcx}" cy="{pcy}" r="{R+4}" fill="{t["page"]}" fill-opacity=".45"/>',
-        halftone(t, theme, pcx, pcy, R, grid),
+        sg_text("AI that asks before it acts.", 40, 372, 24, t["text"]), "</g>",
+        f'<g class="pt"><circle cx="{pcx}" cy="{pcy}" r="{R+4}" fill="{t["page"]}" fill-opacity=".45"/>',
+        halftone(t, theme, pcx, pcy, R, grid), "</g>",
+        # scan line: invisible in the static frame, only the animation shows it
+        f'<path class="sw" d="M{pcx-R+12} {pcy-R}H{pcx+R-12}" stroke="{t["teal"]}" stroke-width="2" opacity="0"/>',
         f'<circle cx="{pcx}" cy="{pcy}" r="158" fill="none" stroke="{t["teal"]}" stroke-opacity=".25"/>',
         f'<g class="scan"><circle cx="{pcx}" cy="{pcy}" r="166" fill="none" stroke="{t["teal"]}" stroke-width="2" stroke-dasharray="2 9" stroke-opacity=".8"/>'
         f'<path d="M{pcx-166} {pcy} A166 166 0 0 1 {pcx-117.4} {pcy-117.4}" fill="none" stroke="{t["teal"]}" stroke-width="3" stroke-linecap="round"/>'
-        f'<circle cx="{f(amber_dot[0])}" cy="{f(amber_dot[1])}" r="6" fill="{t["amber"]}"/></g>',
+        f'<circle class="pl" cx="{f(amber_dot[0])}" cy="{f(amber_dot[1])}" r="6" fill="{t["amber"]}"/></g>',
         *strip, "</svg>"])
 
 

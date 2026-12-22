@@ -1,5 +1,6 @@
 """One-off: turn the three OFL fonts into small files the SVG generator can use without any font loading.
-  Space Grotesk Bold -> glyph outlines (tools/fonts/space-grotesk-700.json): name, headings and button text become paths.
+  Space Grotesk Bold -> glyph outlines (tools/fonts/space-grotesk-700.json): headings and button text become paths.
+  JetBrains Mono ExtraBold -> outlines of the name's letters (tools/fonts/jetbrains-mono-800.json).
   Inter 600/700 and JetBrains Mono 400/700 -> tiny woff2 subsets, embedded as data URIs for the small text.
 Needs fontTools + brotli. Sources: github.com/google/fonts (ofl/spacegrotesk, ofl/inter, ofl/jetbrainsmono).
   python3 tools/prep_fonts.py <dir with SpaceGrotesk[wght].ttf, Inter[opsz,wght].ttf, JetBrainsMono[wght].ttf>"""
@@ -19,16 +20,21 @@ def instance(name, **axes):
     return instantiateVariableFont(TTFont(src / name), axes)
 
 
-sg = instance("SpaceGrotesk[wght].ttf", wght=700)
-gs, cmap = sg.getGlyphSet(), sg.getBestCmap()
-glyphs = {}
-for ch in CHARS:
-    if ord(ch) in cmap:
-        pen = SVGPathPen(gs)
-        gs[cmap[ord(ch)]].draw(pen)
-        glyphs[ch] = [round(gs[cmap[ord(ch)]].width), pen.getCommands()]
-(out / "space-grotesk-700.json").write_text(json.dumps(
-    {"upm": sg["head"].unitsPerEm, "cap": sg["OS/2"].sCapHeight, "glyphs": glyphs}, separators=(",", ":")))
+def outlines(font, name, chars=CHARS):
+    gs, cmap = font.getGlyphSet(), font.getBestCmap()
+    glyphs = {}
+    for ch in chars:
+        if ord(ch) in cmap:
+            pen = SVGPathPen(gs)
+            gs[cmap[ord(ch)]].draw(pen)
+            glyphs[ch] = [round(gs[cmap[ord(ch)]].width), pen.getCommands()]
+    (out / f"{name}.json").write_text(json.dumps(
+        {"upm": font["head"].unitsPerEm, "cap": font["OS/2"].sCapHeight, "glyphs": glyphs}, separators=(",", ":")))
+
+
+outlines(instance("SpaceGrotesk[wght].ttf", wght=700), "space-grotesk-700")
+# the hero name, like the reference: heavy monospace letters filled with a # pattern
+outlines(instance("JetBrainsMono[wght].ttf", wght=800), "jetbrains-mono-800", "JasonNguyen")
 
 for file, name, axes in [("Inter[opsz,wght].ttf", "inter-600", dict(wght=600, opsz=14)),
                          ("Inter[opsz,wght].ttf", "inter-700", dict(wght=700, opsz=14)),
