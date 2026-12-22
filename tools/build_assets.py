@@ -327,11 +327,10 @@ def shade(hexc, k):
 
 def city(theme, data):
     """Last year's contribution calendar as an isometric city, laid out like github-profile-3d-contrib:
-    every day is a cell, busier days are taller; the busiest day is amber. Empty days are open ground:
-    a faint grid plane under the whole year, so quiet weeks read as a square, not a gap.
+    every day is a cell, empty days stay flat, busier days are taller; the busiest day is amber.
     All buildings grow together once (3 s); without motion the finished city shows."""
     t = THEMES[theme]
-    W, H = 860, 340  # the template's width, shorter so the city fills the panel
+    W, H = 860, 420  # the template's canvas
     gd, gb, gcss = glass(t, W, H, 20, glow_at=(W * .75, H * .2), drift=20)
     days = []
     for w, week in enumerate(data["weeks"]):
@@ -341,14 +340,8 @@ def city(theme, data):
     top = max((c for _, _, c in days), default=0)
     peak = max(((c, w, d) for w, d, c in days), default=(0, 0, 0))[1:] if top else None
     active = sum(1 for *_, c in days if c)
-    # axonometric that climbs to the right: the year runs from low-left (old weeks, under the title)
-    # to high-right (this week), so it spans the whole panel width and buildings can be big
-    s = 13
-    nw = len(data["weeks"])
-    ux, uy, vx, vy = s, -s * .22, -s * .5, s * .42
-    g = 1.5  # ground reaches 1.5 cells past the calendar on every side
-    ox = (W - (nw + 2 * g) * ux + (7 + 2 * g) * vx) / 2 - (7 + g) * vx + g * ux  # centred horizontally
-    oy = 266
+    ux, uy, vx, vy = 8.6, 4.97, -8.6, 4.97  # isometric: a week down-right, a weekday down-left
+    ox, oy = 366, 96
 
     def P(w, d, h=0):
         return (ox + w * ux + d * vx, oy + w * uy + d * vy - h)
@@ -356,24 +349,16 @@ def city(theme, data):
     def poly(pts, fill):
         return f'<polygon points="{" ".join(f"{f(x)},{f(y)}" for x, y in pts)}" fill="{fill}"/>'
 
-    gc = CITY[theme][1]
-    ground = [poly([P(-g, -g), P(nw + g, -g), P(nw + g, 7 + g), P(-g, 7 + g)], gc).replace("/>", ' fill-opacity=".07"/>')]
-    lines = "".join(f'M{f(P(w, -g)[0])} {f(P(w, -g)[1])}L{f(P(w, 7 + g)[0])} {f(P(w, 7 + g)[1])}' for w in range(nw + 1))
-    lines += "".join(f'M{f(P(-g, d)[0])} {f(P(-g, d)[1])}L{f(P(nw + g, d)[0])} {f(P(nw + g, d)[1])}' for d in range(8))
-    ground.append(f'<path d="{lines}" stroke="{gc}" stroke-opacity="{".16" if theme == "dark" else ".28"}" stroke-width=".6" fill="none"/>')
     cells = []
-    for w, d, c in sorted(days, key=lambda x: (x[1] - x[0], -x[0])):  # back (late weeks, Sunday) to front
-        if not c:
-            continue  # an empty day is ground, drawn by the grid above
-        h = 3 + 96 * math.sqrt(c / top)
-        col = t["amber"] if (w, d) == peak else CITY[theme][min(3, int(4 * c / (top + 1)))]
+    for w, d, c in sorted(days, key=lambda x: (x[0] + x[1], x[0])):  # back to front
+        h = 2.6 + 112 * math.sqrt(c / top) if c else 2.6
+        col = (t["amber"] if (w, d) == peak else CITY[theme][min(3, int(4 * c / (top + 1)))]) if c else t["off"]
         a, b, cc, dd = P(w + .04, d + .04), P(w + .96, d + .04), P(w + .96, d + .96), P(w + .04, d + .96)
         up = lambda p: (p[0], p[1] - h)
         kl, kr = (.82, .64) if theme == "dark" else (.72, .52)  # lighter sides on the dark panel so low buildings still read
-        # visible sides: the front (towards Saturday) and the left (towards earlier weeks)
-        faces = (poly([dd, cc, up(cc), up(dd)], shade(col, kl)) + poly([a, dd, up(dd), up(a)], shade(col, kr))
+        faces = (poly([dd, cc, up(cc), up(dd)], shade(col, kl)) + poly([cc, b, up(b), up(cc)], shade(col, kr))
                  + poly([up(a), up(b), up(cc), up(dd)], col))
-        cells.append(f'<g class="b">{faces}</g>')
+        cells.append(f'<g class="b">{faces}</g>' if c else faces)
     css = MOTION % (gcss + ".b{transform-box:fill-box;transform-origin:50% 100%;animation:grow 3s ease-out both}"
                     "@keyframes grow{from{transform:scaleY(.04)}to{transform:scaleY(1)}}")
     # title block copied from the template's type scale: mono label, heavy count, 12-12.5px semibold lines
@@ -390,8 +375,8 @@ def city(theme, data):
         sg_text(count, 34, 86, 30, ct[1]),
         f'<text class="cl" x="34" y="108" font-family="{SANS}" font-size="12.5" font-weight="600" fill="{ct[2]}">contributions in the last year</text>',
         line(140, f"{active} active days"), line(160, f"Busiest day: {top}"),
-        f'<text class="cl" x="{W - 34}" y="{H - 30}" text-anchor="end" font-family="{MONO}" font-size="11" fill="{ct[2]}" opacity=".8">@Blvckjs96</text>',
-        *ground, *cells, "</svg>"])
+        f'<text class="cl" x="34" y="380" font-family="{MONO}" font-size="11" fill="{ct[2]}" opacity=".8">@Blvckjs96</text>',
+        *cells, "</svg>"])
 
 
 # ---------------------------------------------------------------- buttons
