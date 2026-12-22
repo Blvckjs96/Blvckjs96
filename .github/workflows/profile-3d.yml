@@ -18,7 +18,14 @@ jobs:
         env:
           # PROFILE_READ_TOKEN: Jason's read-only token so the language mix counts private repos; falls back to public only
           GH_TOKEN: ${{ secrets.PROFILE_READ_TOKEN || secrets.GITHUB_TOKEN }}
-        run: sh tools/fetch_profile_data.sh "${{ github.repository_owner }}"
+          HAS_READ_TOKEN: ${{ secrets.PROFILE_READ_TOKEN != '' }}
+        run: |
+          if [ "$HAS_READ_TOKEN" = "true" ]; then
+            echo "Data source: PROFILE_READ_TOKEN (private repos add language totals only; no names)"
+          else
+            echo "::notice::PROFILE_READ_TOKEN is not set: language mix and contributions are public only"
+          fi
+          sh tools/fetch_profile_data.sh "${{ github.repository_owner }}"
       - name: Redraw the hero counts and the city
         run: python3 tools/build_assets.py
       - name: Commit only if something changed
