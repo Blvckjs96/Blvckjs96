@@ -3,7 +3,9 @@
   assets/solar-system-*.svg  stack in orbit
   assets/city-*.svg          Contribution City, from tools/profile-data.json
   assets/btn-website-*.svg, assets/btn-linkedin-*.svg  Work with me buttons
-Run: python3 tools/build_assets.py   (stdlib only; reads tools/portrait-grid.json and tools/portrait-center.jpg)
+Run: python3 tools/build_assets.py   (stdlib only; reads tools/portrait-grid.json, tools/portrait-center.jpg, tools/fonts/)
+Type: Space Grotesk Bold drawn as outlines (name, headings, button text); Inter and JetBrains Mono as tiny
+woff2 subsets embedded in the SVG (made by tools/prep_fonts.py; all three SIL OFL 1.1, licences in tools/fonts/).
 No text links, no external fonts or images. Every animation sits inside
 prefers-reduced-motion: no-preference, and the static frame is the finished picture."""
 import base64, datetime, json, math, random
@@ -21,8 +23,49 @@ THEMES = {
                   off="#dfe7e6", glass_a=("#f6fbfa", 1), glass_b=("#e3f1ee", 1), edge=("#ffffff", 1),
                   edge_far=("#8fa9a5", .45), glow=.16, star="#8c959f", orbit="#0f766e"),
 }
-MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
-SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
+SANS = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+FONTS = TOOLS / "fonts"
+SG = json.loads((FONTS / "space-grotesk-700.json").read_text())
+FACES = [("JetBrains Mono", 400, "jetbrains-mono-400"), ("JetBrains Mono", 700, "jetbrains-mono-700"),
+         ("Inter", 600, "inter-600"), ("Inter", 700, "inter-700")]
+
+
+def font_faces(body):
+    """@font-face rules for the embedded subsets this SVG's text actually uses (any weight above 600 maps to 700)."""
+    css = []
+    for family, weight, file in FACES:
+        stack = MONO if family == "JetBrains Mono" else SANS
+        uses = [m for m in body.split(f'font-family="{stack}"')[1:]]
+        bold = [u for u in uses if 'font-weight="' in u.split(">")[0] and int(u.split('font-weight="')[1].split('"')[0]) >= 650]
+        if (weight == 700 and bold) or (weight != 700 and len(bold) < len(uses)):
+            data = base64.b64encode((FONTS / f"{file}.woff2").read_bytes()).decode()
+            css.append(f"@font-face{{font-family:'{family}';font-weight:{weight};src:url(data:font/woff2;base64,{data}) format('woff2')}}")
+    return f"<style>{''.join(css)}</style>" if css else ""
+
+
+def sg_text(s, x, y, size, fill, anchor="start", track=0, extra=""):
+    """Space Grotesk Bold text as one path. shortcut: no kerning pairs, fine for these short labels."""
+    k = size / SG["upm"]
+    adv = sum(SG["glyphs"][c][0] for c in s) * k + track * (len(s) - 1)
+    x0 = x - (adv if anchor == "end" else adv / 2 if anchor == "middle" else 0)
+    parts, cx = [], 0.0
+    for c in s:
+        w, d = SG["glyphs"][c]
+        if d:
+            parts.append(f'<path transform="translate({f(x0 + cx)} {f(y)}) scale({k:.5f} {-k:.5f})" d="{d}"/>')
+        cx += w * k + track
+    return f'<g fill="{fill}"{extra}>{"".join(parts)}</g>'
+
+
+def name_block(cap, gap):
+    """JASON / NGUYEN in Space Grotesk Bold, cap height `cap`: what name_dots fills with its dot screen."""
+    k = cap / SG["cap"]
+    lines = []
+    for i, word in enumerate(("JASON", "NGUYEN")):
+        width = sum(SG["glyphs"][c][0] for c in word) * k + 2 * (len(word) - 1)
+        lines.append((sg_text(word, 0, cap + i * (cap + gap), cap / SG["cap"] * SG["upm"], "inherit", track=2), width))
+    return lines
 MOTION = "@media (prefers-reduced-motion: no-preference){%s}"
 
 def f(v):
@@ -63,14 +106,14 @@ def svg_open(w, h, title, desc):
 
 
 # ---------------------------------------------------------------- hero
-def name_dots(t, x0, y0, name):
-    """JASON / NGUYEN as bold letter outlines (tools/name-paths.json) filled with a fine dot screen,
+def name_dots(t, x0, y0, cap=64):
+    """JASON / NGUYEN as Space Grotesk Bold outlines filled with a fine dot screen,
     over a faint dot field; the letters wipe in once from the left."""
     pitch, gap = 3.6, 24
-    paths = "".join(f'<path transform="translate({x0} {f(y0 + i * (name["cap"] + gap))})" d="{l["d"]}"/>'
-                    for i, l in enumerate(name["lines"]))
-    w = max(l["width"] for l in name["lines"])
-    h = 2 * name["cap"] + gap
+    lines = name_block(cap, gap)
+    paths = f'<g transform="translate({x0} {y0})">{"".join(p for p, _ in lines)}</g>'
+    w = max(width for _, width in lines)
+    h = 2 * cap + gap
     return (f'<defs><pattern id="nd" width="{pitch}" height="{pitch}" patternUnits="userSpaceOnUse">'
             f'<circle cx="{pitch/2}" cy="{pitch/2}" r="1.45" fill="{t["teal"]}"/></pattern>'
             f'<pattern id="nf" width="{pitch}" height="{pitch}" patternUnits="userSpaceOnUse">'
@@ -104,7 +147,7 @@ def halftone(t, theme, cx, cy, R, grid):
     return f'<g fill="{t["teal"]}">{"".join(dots)}</g>'
 
 
-def hero(theme, grid, stats, name):
+def hero(theme, grid, stats):
     t = THEMES[theme]
     W, H = 960, 480
     gd, gb, gcss = glass(t, W, H, 28, glow_at=(735, 215))
@@ -133,9 +176,9 @@ def hero(theme, grid, stats, name):
         f'<text x="40" y="50" font-family="{MONO}" font-size="13" letter-spacing="2" fill="{t["muted"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
         f'<text x="920" y="50" text-anchor="end" font-family="{MONO}" font-size="13" letter-spacing="1" fill="{t["muted"]}">@Blvckjs96</text>',
         f'<text x="40" y="104" font-family="{MONO}" font-size="20" letter-spacing="3" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
-        name_dots(t, 42, 128, name),
+        name_dots(t, 42, 128),
         f'<text x="40" y="340" font-family="{MONO}" font-size="16" fill="{t["muted"]}">Python / TypeScript / React</text>',
-        f'<text x="40" y="372" font-family="{SANS}" font-size="23" font-weight="600" fill="{t["text"]}">AI that asks before it acts.</text>',
+        sg_text("AI that asks before it acts.", 40, 372, 24, t["text"]),
         f'<circle cx="{pcx}" cy="{pcy}" r="{R+4}" fill="{t["page"]}" fill-opacity=".45"/>',
         halftone(t, theme, pcx, pcy, R, grid),
         f'<circle cx="{pcx}" cy="{pcy}" r="158" fill="none" stroke="{t["teal"]}" stroke-opacity=".25"/>',
@@ -302,7 +345,7 @@ def city(theme, data):
                  "drawn as an isometric city: every cell is a day, taller means more contributions, the busiest day is amber."),
         f"<defs>{gd}</defs><style>{css}</style>", gb,
         f'<text x="34" y="52" font-family="{MONO}" font-size="11" font-weight="700" letter-spacing="2.2" fill="{ct[0]}">CONTRIBUTION CITY</text>',
-        f'<text x="34" y="86" font-family="{SANS}" font-size="30" font-weight="800" fill="{ct[1]}">{count}</text>',
+        sg_text(count, 34, 86, 30, ct[1]),
         f'<text x="34" y="108" font-family="{SANS}" font-size="12.5" font-weight="600" fill="{ct[2]}">contributions in the last year</text>',
         line(140, f"{active} active days"), line(160, f"Busiest day: {top}"),
         f'<text x="34" y="380" font-family="{MONO}" font-size="11" fill="{ct[2]}" opacity=".8">@Blvckjs96</text>',
@@ -352,7 +395,7 @@ def button(kind, theme):
         f'<rect x="2" y="2" width="{W-4}" height="{H-4}" rx="34" fill="none" stroke="url(#e)" stroke-width="2"/>',
         arc.format(w=6, o=.75, x=' filter="url(#g)"'), arc.format(w=2.5, o=1, x=""),
         icon(kind, c),
-        f'<text x="64" y="44" font-family="{SANS}" font-size="23" font-weight="700" fill="{c["ink"]}">{b["label"]}</text>',
+        sg_text(b["label"], 64, 44, 23, c["ink"]),
         "</svg>"])
 
 
@@ -373,18 +416,18 @@ def main():
     grid = json.loads((TOOLS / "portrait-grid.json").read_text())
     # live numbers and calendar, refreshed daily by .github/workflows/profile-3d.yml
     data = json.loads((TOOLS / "profile-data.json").read_text())
-    name = json.loads((TOOLS / "name-paths.json").read_text())
     stats = {"repositories": str(data["repositories"]), "contributions": str(data["contributions"])}
     photo = base64.b64encode((TOOLS / "portrait-center.jpg").read_bytes()).decode()
     files = {}
     for theme in THEMES:
-        files[f"hero-{theme}.svg"] = hero(theme, grid, stats, name)
+        files[f"hero-{theme}.svg"] = hero(theme, grid, stats)
         files[f"solar-system-{theme}.svg"] = solar(theme, photo)
         files[f"city-{theme}.svg"] = city(theme, data)
         for kind in BTN:
             files[f"btn-{kind}-{theme}.svg"] = button(kind, theme)
     for name, body in files.items():
         assert "href=\"http" not in body and "<a " not in body and "@import" not in body, name
+        body = body.replace("</svg>", font_faces(body) + "</svg>")
         (OUT / name).write_text(body)
         print(f"{name:28s} {len(body.encode())/1024:6.1f} KB")
     for theme, t in THEMES.items():
