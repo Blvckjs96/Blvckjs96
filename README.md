@@ -39,9 +39,9 @@ Full-stack products and local-first AI systems: agents, memory, and media pipeli
 
 Products, not assignments.
 
-- **[Argo](https://jasonngdev.com/#projects)**: Local-first personal assistant, in daily use. **Every action waits for Jason.** Source is private.
+- **[Argo](https://jasonngdev.com/#projects)**: Local-first personal assistant, in daily use. **It asks before it acts on anything that matters.** Source is private.
 - **[Cine Studio](https://github.com/Blvckjs96/cine-studio)**: Local AI film pipeline, LTX-2.5 + ComfyUI. **A human approves every take.** In development. Source is private.
-- **[jasonngdev.com](https://jasonngdev.com)**: Portfolio + CRM on Cloudflare Workers. **AI drafts, Jason approves.**
+- **[jasonngdev.com](https://jasonngdev.com)**: Portfolio with a small CRM behind the contact form, on Cloudflare Workers. **I read every message myself.**
 - **[Messenger‑Bubble](https://github.com/Blvckjs96/Messenger-Bubble)**: Floating bubble for Messenger on Mac. Built and shipped in the open.
 
 <picture>
