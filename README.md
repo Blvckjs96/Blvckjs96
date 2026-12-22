@@ -22,9 +22,9 @@ Full-stack products and local-first AI systems: agents, memory, and media pipeli
 
 ### Experience
 
-- **CTO**, Engenium `Dec 2025 – Present`
-- **Intern**, SuperINTRO `Nov 2024 – Jan 2025`
-- **Freelance Full-Stack Developer** `2023 – Present`
+- **CTO**, Engenium `Dec 2025 – Present`
+- **Intern**, SuperINTRO `Nov 2024 – Jan 2025`
+- **Freelance Full-Stack Developer** `2023 – Present`
 
 ### Education
 
@@ -61,7 +61,7 @@ Every building is a day; taller means more contributions.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/section-04-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/section-04-light.svg">
-  <img alt="04 My stack, in orbit" src="assets/section-04-light.svg">
+  <img alt="04 My stack in orbit" src="assets/section-04-light.svg">
 </picture>
 
 <picture>
@@ -70,7 +70,7 @@ Every building is a day; taller means more contributions.
   <img alt="Solar System: Jason's photo at the centre as the sun, ringed in amber. Planets are his top languages across his GitHub repos, each on its own orbit with its share; moons are repos, comets are recent pushes." src="assets/solar-system-light.svg" width="100%">
 </picture>
 
-Stack: `Python` `TypeScript` `React · Three.js` `FastAPI · SSE` `MCP` `Ollama` `Cloudflare Workers + D1` `Qdrant`
+Stack: `Python` `TypeScript` `React · Three.js` `FastAPI · SSE` `MCP` `Ollama` `Cloudflare Workers + D1` `Qdrant`
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/section-05-dark.svg">

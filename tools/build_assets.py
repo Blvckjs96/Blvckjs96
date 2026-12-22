@@ -555,7 +555,7 @@ def button(kind, theme):
 # ---------------------------------------------------------------- type outside the panels
 STRIP_W = 720  # natural width: GitHub shows these at 720 px on desktop and scales them to the column on a phone
 SECTIONS = [("01", "Experience · Education"), ("02", "Selected work"), ("03", "The city I built this year"),
-            ("04", "My stack, in orbit"), ("05", "Work with me")]
+            ("04", "My stack in orbit"), ("05", "Work with me")]
 HEADLINE = ("Full-stack developer building AI ", "that ", "asks before it acts.")
 
 
@@ -568,8 +568,9 @@ def headline(theme):
     t = THEMES[theme]
     size = 34
     l1, l2, hot = HEADLINE
-    W, H = STRIP_W, 92
-    assert sg_width(l1.strip(), size) <= W and sg_width(l2 + hot, size) <= W
+    # as wide as the longer line only, so a phone scales it down less (about 20 px there)
+    W, H = math.ceil(max(sg_width(l1.strip(), size), sg_width(l2 + hot, size))) + 4, 92
+    assert W <= STRIP_W
     text = "".join(HEADLINE)
     return "".join([svg_open(W, H, text, text),
                     sg_text(l1.strip(), 0, 38, size, t["text"]),
@@ -578,22 +579,26 @@ def headline(theme):
 
 
 def section(theme, num, title):
-    """Section heading: teal mono number, one amber dot, Space Grotesk title, a glass rule fading out. No motion."""
+    """Section heading: teal mono number, one amber dot, Space Grotesk title, a glass rule fading out. No motion.
+    On a phone the strip shrinks to ~43%, so the number and title grow 1.7x there and the rule starts after them."""
     t = THEMES[theme]
     W, H = STRIP_W, 48
     x2 = 56 + sg_width(title, 28) + 18
-    assert x2 < W - 60, title
+    zoom = 1.7
+    assert x2 * zoom < W - 40, title
     rule = ("#ffffff", .55) if theme == "dark" else ("#ffffff", 1)
     return "".join([
         svg_open(W, H, f"{num} {title}", f"{num} {title}"),
         f'<defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{t["teal"]}" stop-opacity=".6"/>'
         f'<stop offset="1" stop-color="{t["teal"]}" stop-opacity="0"/></linearGradient>'
         f'<linearGradient id="h" x1="0" y1="0" x2="1" y2="0">{stop(0, rule)}<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>',
-        f'<text x="0" y="33" font-family="{MONO}" font-size="22" font-weight="700" fill="{t["teal"]}">{num}</text>',
+        f"<style>.p{{display:none}}@media (max-width:500px){{.t{{transform-origin:0 34px;transform:scale({zoom})}}.d{{display:none}}.p{{display:inline}}}}</style>",
+        f'<g class="t"><text x="0" y="33" font-family="{MONO}" font-size="22" font-weight="700" fill="{t["teal"]}">{num}</text>',
         f'<circle cx="40" cy="25" r="3.5" fill="{t["amber"]}"/>',
-        sg_text(title, 56, 34, 28, t["text"]),
-        f'<rect x="{f(x2)}" y="24" width="{f(W - x2)}" height="1.5" fill="url(#r)"/>',
-        f'<rect x="{f(x2)}" y="25.5" width="{f((W - x2) * .6)}" height="1" fill="url(#h)" opacity=".5"/>',
+        sg_text(title, 56, 34, 28, t["text"]), "</g>",
+        *(f'<g class="{c}"><rect x="{f(x)}" y="24" width="{f(W - x)}" height="1.5" fill="url(#r)"/>'
+          f'<rect x="{f(x)}" y="25.5" width="{f((W - x) * .6)}" height="1" fill="url(#h)" opacity=".5"/></g>'
+          for c, x in (("d", x2), ("p", x2 * zoom))),
         "</svg>"])
 
 
