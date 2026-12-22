@@ -4,37 +4,51 @@
   <img alt="Living Identity: &quot;Hello, world. I'm Jason Nguyen&quot; spelled in teal # characters on a glass panel, beside a halftone dot portrait of Jason with one amber dot, inside a slowly turning scan ring. Python / TypeScript / React. AI that asks before it acts. A status line shows public repositories, contributions in the last year, systems building: 4, and approval gate: Human." src="assets/hero-light.svg" width="100%">
 </picture>
 
-**Full-stack developer building AI that asks before it acts.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/headline-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/headline-light.svg">
+  <img alt="Full-stack developer building AI that asks before it acts." src="assets/headline-light.svg">
+</picture>
 
-Human in the Loop: AI proposes, the human decides, then the system acts.
+**Human in the Loop:** AI proposes, the human decides, then the system acts.
 
 Full-stack products and local-first AI systems: agents, memory, and media pipelines that run on my own machine.
 
-## 01 Experience · Education
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/section-01-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/section-01-light.svg">
+  <img alt="01 Experience · Education" src="assets/section-01-light.svg">
+</picture>
 
 ### Experience
 
-- CTO, Engenium — Dec 2025–Present
-- Intern, SuperINTRO — Nov 2024–Jan 2025
-- Freelance Full-Stack Developer — 2023–Present
+- **CTO**, Engenium `Dec 2025 – Present`
+- **Intern**, SuperINTRO `Nov 2024 – Jan 2025`
+- **Freelance Full-Stack Developer** `2023 – Present`
 
 ### Education
 
-- B.S. Computer Science, Texas A&M University — 2025
-- A.S. Computer Science, Houston Community College — 2022
+- **B.S. Computer Science**, Texas A&M University `2025`
+- **A.S. Computer Science**, Houston Community College `2022`
 
-## 02 Selected work
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/section-02-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/section-02-light.svg">
+  <img alt="02 Selected work" src="assets/section-02-light.svg">
+</picture>
 
 Products, not assignments.
 
-| Product | What it is |
-| --- | --- |
-| [Argo](https://jasonngdev.com/#projects) | Local-first personal assistant, in daily use. Every action waits for Jason. Source is private. |
-| Cine Studio | Local AI film pipeline, LTX-2.5 + ComfyUI. A human approves every take. In development; no public page yet. |
-| [jasonngdev.com](https://jasonngdev.com) | Portfolio + CRM on Cloudflare Workers. AI drafts, Jason approves. |
-| [Messenger-Bubble](https://github.com/Blvckjs96/Messenger-Bubble) | Floating bubble for Messenger on Mac. Built and shipped in the open. |
+- **[Argo](https://jasonngdev.com/#projects)**: Local-first personal assistant, in daily use. **Every action waits for Jason.** Source is private.
+- **Cine Studio**: Local AI film pipeline, LTX-2.5 + ComfyUI. **A human approves every take.** In development; no public page yet.
+- **[jasonngdev.com](https://jasonngdev.com)**: Portfolio + CRM on Cloudflare Workers. **AI drafts, Jason approves.**
+- **[Messenger‑Bubble](https://github.com/Blvckjs96/Messenger-Bubble)**: Floating bubble for Messenger on Mac. Built and shipped in the open.
 
-## 03 The city I built this year
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/section-03-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/section-03-light.svg">
+  <img alt="03 The city I built this year" src="assets/section-03-light.svg">
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/city-dark.svg">
@@ -44,7 +58,11 @@ Products, not assignments.
 
 Every building is a day; taller means more contributions.
 
-## 04 My stack, in orbit
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/section-04-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/section-04-light.svg">
+  <img alt="04 My stack, in orbit" src="assets/section-04-light.svg">
+</picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/solar-system-dark.svg">
@@ -52,9 +70,13 @@ Every building is a day; taller means more contributions.
   <img alt="Solar System: Jason's photo at the centre as the sun, ringed in amber. Planets are his top languages across his GitHub repos, each on its own orbit with its share; moons are repos, comets are recent pushes." src="assets/solar-system-light.svg" width="100%">
 </picture>
 
-Stack: Python, TypeScript, React and Three.js, FastAPI with SSE, MCP, Ollama and local models, Cloudflare Workers + D1, Qdrant for vectors.
+Stack: `Python` `TypeScript` `React · Three.js` `FastAPI · SSE` `MCP` `Ollama` `Cloudflare Workers + D1` `Qdrant`
 
-## 05 Work with me
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/section-05-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/section-05-light.svg">
+  <img alt="05 Work with me" src="assets/section-05-light.svg">
+</picture>
 
 **Building something that needs a human in the loop?**
 

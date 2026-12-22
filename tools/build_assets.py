@@ -17,10 +17,10 @@ OUT = ROOT / "assets"
 
 THEMES = {
     "dark": dict(page="#0d1117", text="#e6edf3", muted="#9ba7b4", teal="#2dd4bf", amber="#f59e0b",
-                 off="#1c2a2e", glass_a=("#ffffff", .085), glass_b=("#5eead4", .025), edge=("#ffffff", .55),
+                 off="#1c2a2e", label="#c9d1d9", glass_a=("#ffffff", .085), glass_b=("#5eead4", .025), edge=("#ffffff", .55),
                  edge_far=("#ffffff", .06), glow=.22, star="#c9d1d9", orbit="#2dd4bf"),
     "light": dict(page="#ffffff", text="#1f2328", muted="#59636e", teal="#0f766e", amber="#b45309",
-                  off="#dfe7e6", glass_a=("#f6fbfa", 1), glass_b=("#e3f1ee", 1), edge=("#ffffff", 1),
+                  off="#dfe7e6", label="#3d444d", glass_a=("#f6fbfa", 1), glass_b=("#e3f1ee", 1), edge=("#ffffff", 1),
                   edge_far=("#8fa9a5", .45), glow=.16, star="#8c959f", orbit="#0f766e"),
 }
 MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
@@ -167,7 +167,7 @@ def hero(theme, grid, stats):
     for k, (label, value) in enumerate(cells):
         x = 40 + k * 222
         gate = label == "APPROVAL GATE"
-        strip.append(f'<text class="hl" x="{x}" y="418" font-family="{MONO}" font-size="12" letter-spacing="2.5" fill="{t["muted"]}">{label}</text>'
+        strip.append(f'<text class="hl" x="{x}" y="418" font-family="{MONO}" font-size="12" font-weight="700" letter-spacing="2.5" fill="{t["label"]}">{label}</text>'
                      f'<text class="hv" x="{x}" y="452" font-family="{MONO}" font-size="28" font-weight="700" fill="{t["amber"] if gate else t["text"]}">{value}</text>')
         if k < 3:
             strip.append(f'<circle cx="{x + 196}" cy="442" r="2.5" fill="{t["teal"]}"/>')
@@ -176,7 +176,8 @@ def hero(theme, grid, stats):
                     # everything holds, then fades and starts again; without motion the finished frame stays
                     ".pt{animation:arrive 16s ease-in-out infinite}@keyframes arrive{0%,5%{opacity:0;transform:translateY(18px)}24%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}"
                     f".sw{{animation:sweep 16s linear infinite}}@keyframes sweep{{0%{{opacity:0;transform:none}}8%{{opacity:.8}}30%,100%{{opacity:0;transform:translateY({2*R}px)}}}}"
-                    ".nm{animation:name 16s ease-in-out infinite}@keyframes name{0%,18%{opacity:0;transform:translateX(-15px)}34%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}"
+                    # the name only dims to .95 (still 4.5:1 on the light glass), so it always reads
+                    ".nm{animation:name 16s ease-in-out infinite}@keyframes name{0%,18%{opacity:.95;transform:translateX(-15px)}34%,92%{opacity:1;transform:none}100%{opacity:.95;transform:translateX(-15px)}}"
                     f".scan{{transform-origin:{pcx}px {pcy}px;animation:scan 60s linear infinite}}@keyframes scan{{to{{transform:rotate(360deg)}}}}"
                     ".pl{animation:breathe 5s ease-in-out infinite}@keyframes breathe{50%{opacity:.35}}")
     return "".join([
@@ -185,8 +186,8 @@ def hero(theme, grid, stats):
                  f"Python / TypeScript / React. AI that asks before it acts. Repositories: {stats['repositories']}. "
                  f"Contributions: {stats['contributions']}. Systems building: 4. Approval gate: Human."),
         f"<defs>{gd}</defs><style>{css}{PHONE_HERO}</style>", gb,
-        f'<text class="hc" x="40" y="50" font-family="{MONO}" font-size="13" letter-spacing="2" fill="{t["muted"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
-        f'<text class="hc" x="920" y="50" text-anchor="end" font-family="{MONO}" font-size="13" letter-spacing="1" fill="{t["muted"]}">@Blvckjs96</text>',
+        f'<text class="hc" x="40" y="50" font-family="{MONO}" font-size="13" font-weight="700" letter-spacing="2" fill="{t["label"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
+        f'<text class="hc" x="920" y="50" text-anchor="end" font-family="{MONO}" font-size="13" font-weight="700" letter-spacing="1" fill="{t["label"]}">@Blvckjs96</text>',
         f'<g class="nm"><text class="hh" x="40" y="104" font-family="{MONO}" font-size="20" letter-spacing="3" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
         name_dots(t, 40, 124),
         f'<text class="hs" x="40" y="340" font-family="{MONO}" font-size="16" fill="{t["muted"]}">Python / TypeScript / React</text>',
@@ -207,9 +208,11 @@ LANG_ICONS = json.loads((TOOLS / "lang-icons.json").read_text())  # simple-icons
 K = 760 / 880  # the reference is drawn on 880x520; same layout, scaled so labels stay legible on a phone
 # the reference's five orbits: (rx, period s, start offset s, planets it holds)
 # languages fill them by share, biggest innermost; each orbit outward holds more, smaller planets.
-# Start offsets picked by a search so the still frame (reduced motion) has no overlapping labels,
-# on desktop or phone, for the language mix of 2026-12-21; a big shift in the mix may need a re-pick.
-ORBITS = [(130, 18.0, 0.0, 1), (180, 29.3, 0.0, 2), (230, 42.4, 7.07, 3), (280, 56.9, 28.45, 5), (330, 72.8, 6.07, 7)]
+# Periods all divide LABEL_T, so the whole sky repeats every LABEL_T seconds; that lets every label's
+# show/hide timing be worked out ahead (label_plan) and baked into CSS keyframes.
+ORBITS = [(130, 18.0, 0.0, 1), (180, 27.0, 0.0, 2), (230, 36.0, 7.07, 3), (280, 54.0, 28.45, 5), (330, 72.0, 6.07, 7)]
+LABEL_T, DT = 216, .1
+COMET_T, COMET_GAP = 12, 4
 
 
 def ellipse_at(cx, cy, rx, ry, frac):
@@ -218,45 +221,120 @@ def ellipse_at(cx, cy, rx, ry, frac):
     return cx + rx * math.cos(a), cy + ry * math.sin(a)
 
 
+def orbit_points(i, cx, cy, steps=48):
+    # shortcut: a 48-point polygon stands in for the ellipse path, invisible at this size
+    rx = ORBITS[i][0] * K
+    return [ellipse_at(cx, cy, rx, rx / 2, n / steps) for n in range(steps + 1)]
+
+
 def orbit(t, i, cx, cy):
     rx0, dur = ORBITS[i][:2]
-    rx, ry = rx0 * K, rx0 * K / 2
-    steps = 48  # shortcut: a 48-point polygon stands in for the ellipse path, invisible at this size
-    keys = "".join(f"{100 * n / steps:.3f}%{{transform:translate({f(x)}px,{f(y)}px)}}"
-                   for n, (x, y) in ((n, ellipse_at(cx, cy, rx, ry, n / steps)) for n in range(steps + 1)))
-    ring = (f'<ellipse cx="{cx}" cy="{cy}" rx="{f(rx)}" ry="{f(ry)}" fill="none" stroke="{t["orbit"]}" '
+    pts = orbit_points(i, cx, cy)
+    keys = "".join(f"{100 * n / 48:.3f}%{{transform:translate({f(x)}px,{f(y)}px)}}" for n, (x, y) in enumerate(pts))
+    ring = (f'<ellipse cx="{cx}" cy="{cy}" rx="{f(rx0 * K)}" ry="{f(rx0 * K / 2)}" fill="none" stroke="{t["orbit"]}" '
             f'stroke-opacity=".3" stroke-dasharray="3 6"/>')
     return ring, f".pl{i}{{animation:o{i} {dur}s linear infinite}}@keyframes o{i}{{{keys}}}"
 
 
 def share(pct):
-    return f"{pct:.0f}%" if pct >= 1 else f"{pct:.1f}%" if pct >= .1 else "&lt;0.1%"  # escaped: it goes straight into SVG text
+    return f"{pct:.0f}%" if pct >= 1 else f"{pct:.1f}%" if pct >= .1 else "<0.1%"
 
 
-def planet(t, i, j, lang, pct, color, moons, top, cx, cy):
-    # j-th of the planets on orbit i: same speed, spaced evenly so they never bunch up
-    rx0, dur, ahead, n = ORBITS[i]
-    rx, ry = rx0 * K, rx0 * K / 2
-    ahead = (ahead + j * dur / n) % dur
-    r = (7 + 15 * math.sqrt(pct / top)) * K
-    x, y = ellipse_at(cx, cy, rx, ry, ahead / dur)
+def label_box(x, y, i, r, n_chars, fs):
+    # JetBrains Mono advance is .6 em; hanging label below on even orbits, baseline label above on odd ones
+    w = n_chars * .6 * fs + 4
+    if i % 2 == 0:
+        top, bot = y + r + 3, y + r + 5 + fs * .95
+    else:
+        base = y - (r + 6)
+        top, bot = base - fs * .8 - 1, base + fs * .25 + 1
+    return x - w / 2, top, x + w / 2, bot
+
+
+def hits(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def hits_disc(box, cx, cy, r):
+    nx, ny = min(max(cx, box[0]), box[2]), min(max(cy, box[1]), box[3])
+    return (nx - cx) ** 2 + (ny - cy) ** 2 < r * r
+
+
+def label_plan(items, W, H, sun, fixed, comets, size_key):
+    """For every 0.1 s of the LABEL_T loop, place labels biggest share first and drop any that would
+    overlap a placed label, any other planet, the sun, a comet's name, the panel text or the panel edge.
+    Returns the static (t=0, no comets) visibility and per-label opacity keyframes."""
+    def place(t, with_comets):
+        pos = [it["at"](t) for it in items]
+        rects = list(fixed) + ([c(t) for c in comets if c(t)] if with_comets else [])
+        shown, out = [], [False] * len(items)
+        for k in sorted(range(len(items)), key=lambda k: -items[k]["pct"]):
+            it = items[k]
+            fs = it[size_key]
+            if not fs:
+                continue
+            b = label_box(*pos[k], it["i"], it["r"], it["chars"], fs)
+            if b[0] < 10 or b[1] < 10 or b[2] > W - 10 or b[3] > H - 10:
+                continue
+            if any(hits(b, o) for o in rects + shown) or hits_disc(b, *sun):
+                continue
+            if any(m != k and hits_disc(b, *pos[m], items[m]["r"] + 1.5) for m in range(len(items))):
+                continue
+            shown.append(b)
+            out[k] = True
+        return out
+    still = place(0, False)
+    N = int(LABEL_T / DT)
+    grid = [place(n * DT, True) for n in range(N)]
+    pad, fade = 5, 4  # samples: a label must be clear 0.5 s either side; it fades over 0.4 s
+    frames = []
+    for k in range(len(items)):
+        v = [grid[n][k] for n in range(N)]
+        v = [all(v[(n + d) % N] for d in range(-pad, pad + 1)) for n in range(N)]
+        if any(v) and not all(v):  # drop flashes shorter than 2 s
+            z = v.index(False)
+            n = 0
+            while n < N:
+                m = n
+                while m < N and v[(z + m) % N]:
+                    m += 1
+                if 0 < m - n < 20:
+                    for q in range(n, m):
+                        v[(z + q) % N] = False
+                n = m + 1
+        # distance to the nearest hidden sample gives the fade ramp
+        dist = [0 if not x else N for x in v]
+        if not all(v):
+            for _ in range(2):
+                for n in range(2 * N):
+                    q = n % N
+                    if v[q]:
+                        dist[q] = min(dist[q], dist[(q - 1) % N] + 1)
+                for n in range(2 * N, 0, -1):
+                    q = n % N
+                    if v[q]:
+                        dist[q] = min(dist[q], dist[(q + 1) % N] + 1)
+        op = [min(1, d / fade) for d in dist]
+        keys = [(n, o) for n, o in enumerate(op) if n == 0 or op[n - 1] != o or op[(n + 1) % N] != o] + [(N, op[0])]
+        frames.append("".join(f"{100 * n / N:.2f}%{{opacity:{o:g}}}" for n, o in keys))
+    return still, frames
+
+
+def planet(t, i, j, lang, pct, color, moons, r, x, y, ahead, lid, op0):
     ink = "#1f2328" if lum(color) > .5 else "#ffffff"
     d = LANG_ICONS.get(lang)
     s = r * 1.04
     mark = (f'<path transform="translate({f(-s/2)} {f(-s/2)}) scale({s/24:.3f})" d="{d}" fill="{ink}"/>' if d else
             f'<text y="{f(r*.33)}" text-anchor="middle" font-family="{MONO}" font-size="{f(r*.85)}" font-weight="700" fill="{ink}">{lang[:2]}</text>')
     moon = "".join(f'<g class="mo{m}"><circle cx="{f(r + 9 + 7 * m)}" r="2.3" fill="{t["muted"]}"/></g>' for m in range(moons))
-    # labels sit below on even orbits and above on odd ones, so neighbouring orbits rarely collide;
-    # trace languages (<0.1%) get a quieter name-only label
     # hanging baseline below, so the label clears the planet at any font size (the phone rule enlarges it)
     ly = f'y="{f(r + 4)}" dominant-baseline="hanging"' if i % 2 == 0 else f'y="{f(-(r + 6))}"'
-    # on a phone only the 1%+ languages keep a label; the rest show their logo alone
-    lab = (f'class="{"lb" if pct >= 1 else "ls"}" font-size="12" fill="{t["text"]}">{lang} {share(pct)}' if pct >= .1 else
-           f'class="ls" font-size="10" fill="{t["muted"]}">{lang}')
-    body = (f'<g class="pl{i}" style="animation-delay:-{ahead}s" transform="translate({f(x)} {f(y)})">'
+    text = f"{lang} {share(pct)}".replace("<", "&lt;") if pct >= .1 else lang
+    cls = "lb" if pct >= 1 else "ls"
+    return (f'<g class="pl{i}" style="animation-delay:-{ahead}s" transform="translate({f(x)} {f(y)})">'
             f'<circle r="{f(r)}" fill="{color}"/><circle r="{f(r)}" fill="url(#shade)"/>{mark}{moon}'
-            f'<text {ly} text-anchor="middle" font-family="{MONO}" {lab}</text></g>')
-    return body
+            f'<text class="{cls} lv{lid}" {ly} text-anchor="middle" font-family="{MONO}" font-size="{12 if pct >= .1 else 10}" '
+            f'font-weight="700" fill="{t["text"]}" opacity="{1 if op0 else 0}">{text}</text></g>')
 
 
 def solar(theme, photo_b64, data):
@@ -273,39 +351,84 @@ def solar(theme, photo_b64, data):
     slots = [(i, j) for i, o in enumerate(ORBITS) for j in range(o[3])]
     used = sorted({i for i, _ in slots[:len(shown)]})
     rings = [orbit(t, i, cx, cy) for i in used]
-    # moons = repos whose main language it is, at most two like the reference
-    bodies = [(i, planet(t, i, j, n, p, c, min(2, data["primary"].count(n)), top, cx, cy))
-              for (i, j), (n, p, c) in zip(slots, shown)]
+    tracks = {i: orbit_points(i, cx, cy) for i in used}
+    items = []
+    for (i, j), (n, p, c) in zip(slots, shown):
+        dur, n_on = ORBITS[i][1], ORBITS[i][3]
+        ahead = (ORBITS[i][2] + j * dur / n_on) % dur  # evenly spaced on its orbit, so they never bunch up
+
+        def at(tt, i=i, dur=dur, ahead=ahead):
+            q = ((tt + ahead) % dur) / dur * 48
+            m, u = int(q), q - int(q)
+            (x0, y0), (x1, y1) = tracks[i][m], tracks[i][min(m + 1, 48)]
+            return x0 + (x1 - x0) * u, y0 + (y1 - y0) * u
+        chars = len(f"{n} {share(p)}") if p >= .1 else len(n)
+        # on a phone only the 1%+ languages keep a label, at 24 px; the rest show their logo alone
+        items.append(dict(i=i, j=j, name=n, pct=p, color=c, ahead=ahead, at=at, chars=chars,
+                          r=(7 + 15 * math.sqrt(p / top)) * K, desk=12 if p >= .1 else 10, phone=24 if p >= 1 else 0,
+                          moons=min(2, data["primary"].count(n))))
     recent = [r for r in data["recent"] if r.lower() != login.lower()][:3]
     a, b = (-60 * K, 90 * K), (1000 * K, 230 * K)  # the reference's path, 30 px lower to clear the title
+    # each comet's name shows only while it is wholly inside the panel, fully opaque in between
+    cwin = []
+    for name in recent:
+        w = len(name) * .6 * 13
+        lo = (14 - 8 - a[0]) / (b[0] - a[0])
+        hi = (W - 14 - 8 - w - a[0]) / (b[0] - a[0])
+        cwin.append((lo, max(lo + .1, hi)))
+
+    def comet_box(nn, w, lo, hi):
+        def box(tt):
+            ph = ((tt - COMET_GAP * nn) % COMET_T) / COMET_T
+            if not lo - .01 <= ph <= hi + .01:
+                return None
+            x, y = a[0] + (b[0] - a[0]) * ph, a[1] + (b[1] - a[1]) * ph
+            return x + 6, y - 18, x + 10 + w, y - 2
+        return box
+    comets = [comet_box(nn, len(name) * .6 * 13, *cwin[nn]) for nn, name in enumerate(recent)]
+    title = "SOLAR SYSTEM · @" + login.upper()
+    foot = "planets = languages · moons = repos · comets = recent pushes"
+    fixed = [(20, 24, 28 + len(title) * (7.8 + 1.6), 44), (W - 28 - len(foot) * 7.2, H - 30, W - 20, H - 10)]
+    sun = (cx, cy, 38 * K + 3)
+    still, desk = label_plan(items, W, H, sun, fixed, comets, "desk")
+    still_p, phone = label_plan(items, W, H, sun, fixed, comets, "phone")
+    bodies = [(it["i"], planet(t, it["i"], it["j"], it["name"], it["pct"], it["color"], it["moons"], it["r"],
+                                *it["at"](0), it["ahead"], k, still[k])) for k, it in enumerate(items)]
     comet_svg = "".join(
-        f'<g class="cm" style="animation-delay:{4 * n}s" opacity="0"><line x2="-78" y2="-21" stroke="{t["text"]}" stroke-opacity=".6" stroke-width="2"/>'
-        f'<circle r="3.5" fill="{t["text"]}"/><text x="8" y="-6" font-family="{MONO}" font-size="13" fill="{t["text"]}" opacity=".85">{name}</text></g>'
+        f'<g class="cm cm{n}" style="animation-delay:{COMET_GAP * n}s" opacity="0"><line x2="-78" y2="-21" stroke="{t["text"]}" stroke-opacity=".6" stroke-width="2"/>'
+        f'<circle r="3.5" fill="{t["text"]}"/><text x="8" y="-6" font-family="{MONO}" font-size="13" font-weight="700" fill="{t["text"]}">{name}</text></g>'
         for n, name in enumerate(recent))
+    comet_css = "".join(
+        f".cm{n}{{animation:cm{n} {COMET_T}s linear infinite}}@keyframes cm{n}{{0%{{opacity:0;transform:translate({f(a[0])}px,{f(a[1])}px)}}"
+        f"{100*lo:.1f}%{{opacity:0}}{100*lo+2:.1f}%,{100*hi-2:.1f}%{{opacity:1}}{100*hi:.1f}%{{opacity:0}}"
+        f"100%{{opacity:0;transform:translate({f(b[0])}px,{f(b[1])}px)}}}}"
+        for n, (lo, hi) in enumerate(cwin))
+    labels_css = "".join(f".lv{k}{{animation:lv{k} {LABEL_T}s linear infinite}}@keyframes lv{k}{{{fr}}}" for k, fr in enumerate(desk))
+    phone_still = "".join(f".lv{k}{{opacity:{1 if v else 0}}}" for k, v in enumerate(still_p))
+    phone_css = "".join(f".lv{k}{{animation-name:lp{k}}}@keyframes lp{k}{{{fr}}}" for k, fr in enumerate(phone))
     gd, gb, gcss = glass(t, W, H, 28, glow_at=(cx, cy), drift=22)
     rng = random.Random(7)
     stars = "".join(f'<circle cx="{rng.randint(20, W-20)}" cy="{rng.randint(20, H-20)}" r="{rng.choice((0.6, 0.9, 1.2))}"/>' for _ in range(60))
-    css = MOTION % (gcss + "".join(c for _, c in rings) +
-                    # moons, sun pulse and comets as in the reference
+    css = MOTION % (gcss + "".join(c for _, c in rings) + labels_css + comet_css +
+                    # moons and sun pulse as in the reference
                     ".mo0{animation:sp0 4s linear infinite}.mo1{animation:sp0 6s linear infinite}@keyframes sp0{to{transform:rotate(360deg)}}"
-                    f".sp{{transform-origin:{cx}px {cy}px;animation:sp 4s ease-in-out infinite}}@keyframes sp{{50%{{transform:scale(1.12)}}}}"
-                    f".cm{{animation:cm 12s linear infinite}}@keyframes cm{{0%{{opacity:0;transform:translate({f(a[0])}px,{f(a[1])}px)}}"
-                    f"5%,60%{{opacity:1}}70%,100%{{opacity:0}}100%{{transform:translate({f(b[0])}px,{f(b[1])}px)}}}}")
+                    f".sp{{transform-origin:{cx}px {cy}px;animation:sp 4s ease-in-out infinite}}@keyframes sp{{50%{{transform:scale(1.12)}}}}")
     clip = f'<clipPath id="ph"><circle cx="{cx}" cy="{cy}" r="{f(34*K)}"/></clipPath>'
     defs = (f'<radialGradient id="sg"><stop offset="0" stop-color="{t["amber"]}" stop-opacity=".4"/>'
             f'<stop offset="1" stop-color="{t["amber"]}" stop-opacity="0"/></radialGradient>'
             '<radialGradient id="shade" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".3"/>'
             '<stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>')
-    shares = ", ".join(f"{n} {share(p)}" for n, p, _ in shown)
+    shares = ", ".join(f"{n} {share(p)}" for n, p, _ in shown).replace("<", "&lt;")
     return "".join([
         svg_open(W, H, "Languages in orbit",
                  f"Jason's photo at the centre as the sun, ringed in amber. Planets are the languages across all his GitHub repos, "
                  f"biggest share on the innermost orbit: {shares}. Moons are repos, comets are recent pushes: {', '.join(recent)}."),
         f"<defs>{gd}{clip}{defs}</defs><style>{css}"
         # GitHub shrinks the image to ~45% on a phone: SVG media queries see that rendered width
-        "@media (max-width:500px){.ls{display:none}.lb{font-size:24px}}</style>", gb,
+        f"@media (max-width:500px){{.ls{{display:none}}.lb{{font-size:24px}}{phone_still}}}"
+        f"@media (max-width:500px) and (prefers-reduced-motion: no-preference){{{phone_css}}}</style>", gb,
         f'<g fill="{t["star"]}" fill-opacity=".45">{stars}</g>',
-        f'<text x="24" y="38" font-family="{MONO}" font-size="13" letter-spacing="1.6" fill="{t["muted"]}">SOLAR SYSTEM · @{login.upper()}</text>',
+        f'<text x="24" y="38" font-family="{MONO}" font-size="13" font-weight="700" letter-spacing="1.6" fill="{t["label"]}">{title}</text>',
         "".join(r for r, _ in rings),
         # outer planets first, so inner ones pass in front
         "".join(b for _, b in sorted(bodies, key=lambda b: -b[0])),
@@ -313,12 +436,12 @@ def solar(theme, photo_b64, data):
         f'<circle cx="{cx}" cy="{cy}" r="{f(38*K)}" fill="{t["amber"]}"/>',
         f'<image href="data:image/jpeg;base64,{photo_b64}" x="{f(cx-34*K)}" y="{f(cy-34*K)}" width="{f(68*K)}" height="{f(68*K)}" clip-path="url(#ph)"/>',
         comet_svg,
-        f'<text x="{W-24}" y="{H-16}" text-anchor="end" font-family="{MONO}" font-size="12" fill="{t["muted"]}">planets = languages · moons = repos · comets = recent pushes</text>',
+        f'<text x="{W-24}" y="{H-16}" text-anchor="end" font-family="{MONO}" font-size="12" font-weight="700" fill="{t["label"]}">{foot}</text>',
         "</svg>"])
 
 
 # ---------------------------------------------------------------- contribution city
-CITY = {"dark": ["#1d9a8e", "#14b8a6", "#2dd4bf", "#5eead4"], "light": ["#99f6e4", "#2dd4bf", "#0d9488", "#0f766e"]}
+CITY = {"dark": ["#1d9a8e", "#14b8a6", "#2dd4bf", "#5eead4"], "light": ["#0d9488", "#0f766e", "#115e59", "#134e4a"]}
 
 
 def shade(hexc, k):
@@ -365,7 +488,7 @@ def city(theme, data):
     ct = {"dark": ("#41d8c5", "#ccfbf1", "#5eead4"), "light": ("#0f766e", "#0f172a", "#475569")}[theme]
     n = data["contributions"]
     count = f"{n / 1000:.1f}".rstrip("0").rstrip(".") + "K" if n >= 1000 else str(n)
-    line = lambda y, s: f'<text class="cl" x="34" y="{y}" font-family="{SANS}" font-size="12" font-weight="600" fill="{ct[2]}">{s}</text>'
+    line = lambda y, s: f'<text class="cl" x="34" y="{y}" font-family="{SANS}" font-size="12.5" font-weight="700" fill="{ct[2]}">{s}</text>'
     return "".join([
         svg_open(W, H, "Contribution City",
                  f"{n} contributions in the last year over {active} active days, busiest day {top}, "
@@ -375,7 +498,7 @@ def city(theme, data):
         sg_text(count, 34, 86, 30, ct[1]),
         f'<text class="cl" x="34" y="108" font-family="{SANS}" font-size="12.5" font-weight="600" fill="{ct[2]}">contributions in the last year</text>',
         line(140, f"{active} active days"), line(160, f"Busiest day: {top}"),
-        f'<text class="cl" x="34" y="380" font-family="{MONO}" font-size="11" fill="{ct[2]}" opacity=".8">@Blvckjs96</text>',
+        f'<text class="cl" x="34" y="380" font-family="{MONO}" font-size="12" font-weight="700" fill="{ct[2]}">@Blvckjs96</text>',
         *cells, "</svg>"])
 
 
@@ -429,6 +552,51 @@ def button(kind, theme):
         "</svg>"])
 
 
+# ---------------------------------------------------------------- type outside the panels
+STRIP_W = 720  # natural width: GitHub shows these at 720 px on desktop and scales them to the column on a phone
+SECTIONS = [("01", "Experience · Education"), ("02", "Selected work"), ("03", "The city I built this year"),
+            ("04", "My stack, in orbit"), ("05", "Work with me")]
+HEADLINE = ("Full-stack developer building AI ", "that ", "asks before it acts.")
+
+
+def sg_width(s, size):
+    return sum(SG["glyphs"][c][0] for c in s) * size / SG["upm"]
+
+
+def headline(theme):
+    """The one-line pitch on two lines, so it stays about 16 px on a phone; "asks before it acts." in amber."""
+    t = THEMES[theme]
+    size = 34
+    l1, l2, hot = HEADLINE
+    W, H = STRIP_W, 92
+    assert sg_width(l1.strip(), size) <= W and sg_width(l2 + hot, size) <= W
+    text = "".join(HEADLINE)
+    return "".join([svg_open(W, H, text, text),
+                    sg_text(l1.strip(), 0, 38, size, t["text"]),
+                    sg_text(l2, 0, 82, size, t["text"]),
+                    sg_text(hot, sg_width(l2, size), 82, size, t["amber"]), "</svg>"])
+
+
+def section(theme, num, title):
+    """Section heading: teal mono number, one amber dot, Space Grotesk title, a glass rule fading out. No motion."""
+    t = THEMES[theme]
+    W, H = STRIP_W, 48
+    x2 = 56 + sg_width(title, 28) + 18
+    assert x2 < W - 60, title
+    rule = ("#ffffff", .55) if theme == "dark" else ("#ffffff", 1)
+    return "".join([
+        svg_open(W, H, f"{num} {title}", f"{num} {title}"),
+        f'<defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="{t["teal"]}" stop-opacity=".6"/>'
+        f'<stop offset="1" stop-color="{t["teal"]}" stop-opacity="0"/></linearGradient>'
+        f'<linearGradient id="h" x1="0" y1="0" x2="1" y2="0">{stop(0, rule)}<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>',
+        f'<text x="0" y="33" font-family="{MONO}" font-size="22" font-weight="700" fill="{t["teal"]}">{num}</text>',
+        f'<circle cx="40" cy="25" r="3.5" fill="{t["amber"]}"/>',
+        sg_text(title, 56, 34, 28, t["text"]),
+        f'<rect x="{f(x2)}" y="24" width="{f(W - x2)}" height="1.5" fill="url(#r)"/>',
+        f'<rect x="{f(x2)}" y="25.5" width="{f((W - x2) * .6)}" height="1" fill="url(#h)" opacity=".5"/>',
+        "</svg>"])
+
+
 # ---------------------------------------------------------------- checks
 def lum(hexc):
     v = [int(hexc[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -455,6 +623,9 @@ def main():
         files[f"city-{theme}.svg"] = city(theme, data)
         for kind in BTN:
             files[f"btn-{kind}-{theme}.svg"] = button(kind, theme)
+        files[f"headline-{theme}.svg"] = headline(theme)
+        for num, title in SECTIONS:
+            files[f"section-{num}-{theme}.svg"] = section(theme, num, title)
     for name, body in files.items():
         assert "href=\"http" not in body and "<a " not in body and "@import" not in body, name
         body = body.replace("</svg>", font_faces(body) + "</svg>")
