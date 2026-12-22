@@ -260,8 +260,8 @@ def city(theme, data):
     every day is a cell, empty days stay flat, busier days are taller; the busiest day is amber.
     All buildings grow together once (3 s); without motion the finished city shows."""
     t = THEMES[theme]
-    W, H = 900, 420
-    gd, gb, gcss = glass(t, W, H, 28, glow_at=(W * .75, H * .2), drift=20)
+    W, H = 860, 420  # the template's canvas
+    gd, gb, gcss = glass(t, W, H, 20, glow_at=(W * .75, H * .2), drift=20)
     days = []
     for w, week in enumerate(data["weeks"]):
         for date, count in week:
@@ -271,7 +271,7 @@ def city(theme, data):
     peak = max(((c, w, d) for w, d, c in days), default=(0, 0, 0))[1:] if top else None
     active = sum(1 for *_, c in days if c)
     ux, uy, vx, vy = 8.6, 4.97, -8.6, 4.97  # isometric: a week down-right, a weekday down-left
-    ox, oy = 388, 96
+    ox, oy = 366, 96
 
     def P(w, d, h=0):
         return (ox + w * ux + d * vx, oy + w * uy + d * vy - h)
@@ -291,18 +291,21 @@ def city(theme, data):
         cells.append(f'<g class="b">{faces}</g>' if c else faces)
     css = MOTION % (gcss + ".b{transform-box:fill-box;transform-origin:50% 100%;animation:grow 3s ease-out both}"
                     "@keyframes grow{from{transform:scaleY(.04)}to{transform:scaleY(1)}}")
-    line = lambda y, s, size=17, col=t["muted"]: f'<text x="40" y="{y}" font-family="{SANS}" font-size="{size}" font-weight="600" fill="{col}">{s}</text>'
+    # title block copied from the template's type scale: mono label, heavy count, 12-12.5px semibold lines
+    ct = {"dark": ("#41d8c5", "#ccfbf1", "#5eead4"), "light": ("#0f766e", "#0f172a", "#475569")}[theme]
+    n = data["contributions"]
+    count = f"{n / 1000:.1f}".rstrip("0").rstrip(".") + "K" if n >= 1000 else str(n)
+    line = lambda y, s: f'<text x="34" y="{y}" font-family="{SANS}" font-size="12" font-weight="600" fill="{ct[2]}">{s}</text>'
     return "".join([
         svg_open(W, H, "Contribution City",
-                 f"{data['contributions']} contributions in the last year over {active} active days, busiest day {top}, "
+                 f"{n} contributions in the last year over {active} active days, busiest day {top}, "
                  "drawn as an isometric city: every cell is a day, taller means more contributions, the busiest day is amber."),
         f"<defs>{gd}</defs><style>{css}</style>", gb,
-        f'<text x="40" y="58" font-family="{MONO}" font-size="15" font-weight="700" letter-spacing="2.5" fill="{t["teal"]}">CONTRIBUTION CITY</text>',
-        f'<text x="40" y="116" font-family="{SANS}" font-size="50" font-weight="800" fill="{t["text"]}">{data["contributions"]}</text>',
-        line(144, "contributions in the last year"),
-        line(186, f"{active} active days", 16, t["teal"]),
-        line(212, f"Busiest day: {top}", 16, t["teal"]),
-        f'<text x="40" y="{H-34}" font-family="{MONO}" font-size="14" fill="{t["muted"]}">@Blvckjs96</text>',
+        f'<text x="34" y="52" font-family="{MONO}" font-size="11" font-weight="700" letter-spacing="2.2" fill="{ct[0]}">CONTRIBUTION CITY</text>',
+        f'<text x="34" y="86" font-family="{SANS}" font-size="30" font-weight="800" fill="{ct[1]}">{count}</text>',
+        f'<text x="34" y="108" font-family="{SANS}" font-size="12.5" font-weight="600" fill="{ct[2]}">contributions in the last year</text>',
+        line(140, f"{active} active days"), line(160, f"Busiest day: {top}"),
+        f'<text x="34" y="380" font-family="{MONO}" font-size="11" fill="{ct[2]}" opacity=".8">@Blvckjs96</text>',
         *cells, "</svg>"])
 
 
