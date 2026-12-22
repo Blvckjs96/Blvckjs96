@@ -108,8 +108,10 @@ def halftone(t, theme, cx, cy, R, grid):
             k = j * n + i
             if grid["mask"][k] < 110:
                 continue
-            lum = grid["lum"][k] / 255
-            v = lum ** 1.5 if theme == "dark" else (1 - lum) ** .8
+            if theme == "dark":
+                v = .15 + .85 * grid["lum_dark"][k] / 255
+            else:
+                v = (1 - grid["lum"][k] / 255) ** .8
             r = maxr * v
             if r < .55:
                 continue
@@ -146,7 +148,7 @@ def hero(theme, grid, stats):
         f'<text x="40" y="50" font-family="{MONO}" font-size="13" letter-spacing="2" fill="{t["muted"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
         f'<text x="920" y="50" text-anchor="end" font-family="{MONO}" font-size="13" letter-spacing="1" fill="{t["muted"]}">@Blvckjs96</text>',
         f'<text x="40" y="104" font-family="{MONO}" font-size="20" letter-spacing="3" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
-        name_dots(t, 46, 132, 11.2, 4.3),
+        name_dots(t, 46, 132, 11.2, 5.2),
         f'<text x="40" y="340" font-family="{MONO}" font-size="16" fill="{t["muted"]}">Python / TypeScript / React</text>',
         f'<text x="40" y="372" font-family="{SANS}" font-size="23" font-weight="600" fill="{t["text"]}">AI that asks before it acts.</text>',
         f'<circle cx="{pcx}" cy="{pcy}" r="{R+4}" fill="{t["page"]}" fill-opacity=".45"/>',
