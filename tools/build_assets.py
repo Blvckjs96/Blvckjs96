@@ -167,11 +167,11 @@ def hero(theme, grid, stats):
         if k < 3:
             strip.append(f'<circle cx="{x + 196}" cy="442" r="2.5" fill="{t["teal"]}"/>')
     css = MOTION % (gcss +
-                    # the reference's sequence, played once and resting on the finished frame:
-                    # portrait rises in, a scan line sweeps it, then the name block slides in from the left
-                    ".pt{animation:arrive 1.8s ease-out both}@keyframes arrive{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}"
-                    f".sw{{animation:sweep 2.4s linear .3s both}}@keyframes sweep{{0%{{opacity:0;transform:none}}15%{{opacity:.85}}100%{{opacity:0;transform:translateY({2*R}px)}}}}"
-                    ".nm{animation:name 1.4s ease-out 1.3s both}@keyframes name{from{opacity:0;transform:translateX(-15px)}to{opacity:1;transform:none}}"
+                    # the reference's 16 s loop: portrait rises in, a scan line sweeps it, the name block slides in,
+                    # everything holds, then fades and starts again; without motion the finished frame stays
+                    ".pt{animation:arrive 16s ease-in-out infinite}@keyframes arrive{0%,5%{opacity:0;transform:translateY(18px)}24%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}"
+                    f".sw{{animation:sweep 16s linear infinite}}@keyframes sweep{{0%{{opacity:0;transform:none}}8%{{opacity:.8}}30%,100%{{opacity:0;transform:translateY({2*R}px)}}}}"
+                    ".nm{animation:name 16s ease-in-out infinite}@keyframes name{0%,18%{opacity:0;transform:translateX(-15px)}34%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}"
                     f".scan{{transform-origin:{pcx}px {pcy}px;animation:scan 60s linear infinite}}@keyframes scan{{to{{transform:rotate(360deg)}}}}"
                     ".pl{animation:breathe 5s ease-in-out infinite}@keyframes breathe{50%{opacity:.35}}")
     return "".join([
