@@ -4,8 +4,6 @@
   <img alt="Living Identity: &quot;Hello, world. I'm Jason Nguyen&quot; spelled in teal # characters on a glass panel, beside a halftone dot portrait of Jason with one amber dot, inside a slowly turning scan ring. Python / TypeScript / React. AI that asks before it acts. A status line shows public repositories, contributions in the last year, systems building: 4, and approval gate: Human." src="assets/hero-light.svg" width="100%">
 </picture>
 
-# Jason Nguyen
-
 **Full-stack developer building AI that asks before it acts.**
 
 Human in the Loop: AI proposes, the human decides, then the system acts.
