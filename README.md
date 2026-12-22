@@ -1,48 +1,67 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg">
-  <img alt="The name JASON NGUYEN spelled in contribution-graph squares. Teal squares light up from left to right, and one amber square after the last letter marks the moment a person approves." src="assets/hero-light.svg" width="100%">
+  <img alt="Living Identity: &quot;Hello, world. I'm Jason Nguyen&quot; spelled in teal dots on a glass panel, beside a halftone dot portrait of Jason inside a slowly turning scan ring with one amber dot. Python / TypeScript / React. AI that asks before it acts. Current focus: Argo + Cine Studio. Systems building: 4. Approval gate: Human." src="assets/hero-light.svg" width="100%">
 </picture>
 
 # Jason Nguyen
 
 **Full-stack developer building AI that asks before it acts.**
 
-Human in the Loop: the AI proposes, a person decides, and only then does the system act.
+Human in the Loop: AI proposes, the human decides, then the system acts.
 
-**[Work with me → jasonngdev.com](https://jasonngdev.com)** · [LinkedIn](https://www.linkedin.com/in/jason-nguyen-65054527a/)
+Full-stack products and local-first AI systems: agents, memory, and media pipelines that run on my own machine.
 
-## About
+## 01 Experience · Education
 
-```text
-* Argo: a personal assistant that runs local-first and asks for approval before it acts
-* jasonngdev.com: my portfolio, rebuilt and launched on Cloudflare Workers
-* MemoVault: a local memory system for AI assistants, served over MCP
-* ai-multi-agent: four AI agents chained into one project-spec pipeline
-```
-
-## Stack
-
-- **AI and agents:** Python, FastAPI, MCP, Ollama, Qdrant
-- **Full-stack:** React, Vite, Three.js, Tailwind CSS, Node.js, Cloudflare Workers and D1
-
-## Experience
+### Experience
 
 - CTO, Engenium — Dec 2025–Present
 - Intern, SuperINTRO — Nov 2024–Jan 2025
 - Freelance Full-Stack Developer — 2023–Present
 
-## Education
+### Education
 
 - B.S. Computer Science, Texas A&M University — 2025
 - A.S. Computer Science, Houston Community College — 2022
 
-## Featured
+## 02 Selected work
 
-- **[Argo](https://jasonngdev.com/#projects)**: an approval-gated personal assistant. In development; the source is private, and a full case study is coming to the website.
-- **[MemoVault](https://github.com/Blvckjs96/MemoVault)**: local memory for Claude Code, Cursor, Gemini CLI and Codex. It stores everything on your machine and integrates over MCP and lifecycle hooks.
-- **[ai-multi-agent](https://github.com/Blvckjs96/ai-multi-agent)**: Planner, Engineer, Cost Estimator and Writer agents, run in sequence and streamed live to a React frontend over Server-Sent Events.
+Products, not assignments.
 
-## Contact
+| Product | What it is |
+| --- | --- |
+| [Argo](https://jasonngdev.com/#projects) | Local-first personal assistant, in daily use. Every action waits for Jason. Source is private. |
+| Cine Studio | Local AI film pipeline, LTX-2.5 + ComfyUI. A human approves every take. In development; no public page yet. |
+| [jasonngdev.com](https://jasonngdev.com) | Portfolio + CRM on Cloudflare Workers. AI drafts, Jason approves. |
+| [Messenger-Bubble](https://github.com/Blvckjs96/Messenger-Bubble) | Floating bubble for Messenger on Mac. Built and shipped in the open. |
 
-[jasonngdev.com](https://jasonngdev.com) · [LinkedIn](https://www.linkedin.com/in/jason-nguyen-65054527a/)
+## 03 The city I built this year
+
+<img alt="Contribution City: Jason's GitHub contributions over the last year as a 3D skyline, one building per day" src="profile-3d-contrib/profile-city.svg" width="100%">
+
+Every building is a day; taller means more contributions.
+
+## 04 My stack, in orbit
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/solar-system-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/solar-system-light.svg">
+  <img alt="Solar System: Jason's photo at the centre, ringed in amber and labelled Jason approves. Inner orbit: Argo, Cine Studio, Portfolio3D, Messenger-Bubble. Outer orbit: the stack." src="assets/solar-system-light.svg" width="100%">
+</picture>
+
+Stack: Python, TypeScript, React and Three.js, FastAPI with SSE, MCP, Ollama and local models, Cloudflare Workers + D1, Qdrant for vectors.
+
+## 05 Work with me
+
+**Building something that needs a human in the loop?**
+
+Open to full-stack + AI roles and freelance projects. One form for job, client, or other.
+
+<p>
+  <a href="https://jasonngdev.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-website-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/btn-website-light.svg"><img alt="My website" src="assets/btn-website-light.svg" height="64"></picture></a>
+  &nbsp;
+  <a href="https://www.linkedin.com/in/jason-nguyen-65054527a/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-linkedin-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/btn-linkedin-light.svg"><img alt="LinkedIn" src="assets/btn-linkedin-light.svg" height="64"></picture></a>
+</p>
+
+jasonngdev.com
