@@ -1,7 +1,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.svg">
-  <img alt="Living Identity: &quot;Hello, world. I'm Jason Nguyen&quot; spelled in teal dots on a glass panel, beside a halftone dot portrait of Jason with one amber dot, inside a slowly turning scan ring. Python / TypeScript / React. AI that asks before it acts. A status line shows public repositories, contributions in the last year, systems building: 4, and approval gate: Human." src="assets/hero-light.svg" width="100%">
+  <img alt="Living Identity: &quot;Hello, world. I'm Jason Nguyen&quot; spelled in teal # characters on a glass panel, beside a halftone dot portrait of Jason with one amber dot, inside a slowly turning scan ring. Python / TypeScript / React. AI that asks before it acts. A status line shows public repositories, contributions in the last year, systems building: 4, and approval gate: Human." src="assets/hero-light.svg" width="100%">
 </picture>
 
 # Jason Nguyen
@@ -51,7 +51,7 @@ Every building is a day; taller means more contributions.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/solar-system-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/solar-system-light.svg">
-  <img alt="Solar System: Jason's photo at the centre, ringed in amber and labelled Jason approves. Inner orbit: Argo, Cine Studio, Portfolio3D, Messenger-Bubble. Outer orbit: the stack." src="assets/solar-system-light.svg" width="100%">
+  <img alt="Solar System: Jason's photo at the centre, ringed in amber. Inner orbit: Argo, Cine Studio, Portfolio3D, Messenger-Bubble. Outer orbit: the stack." src="assets/solar-system-light.svg" width="100%">
 </picture>
 
 Stack: Python, TypeScript, React and Three.js, FastAPI with SSE, MCP, Ollama and local models, Cloudflare Workers + D1, Qdrant for vectors.

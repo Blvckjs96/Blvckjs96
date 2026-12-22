@@ -246,13 +246,13 @@ def orbit_ring(t, cx, cy, rx, ry, items, start, cls, dur, fs, inner):
     for k, (name, sub, logo) in enumerate(items):
         a = math.radians(start - 360 * k / len(items))
         x, y = cx + rx * math.cos(a), cy + ry * math.sin(a)
-        lines = name.split("\n")
         mark = system_badge(t, logo) if inner else LOGOS[logo]
-        text = (f'<text y="{19 + fs + 2}" text-anchor="middle" font-family="{SANS}" font-size="{fs}" font-weight="700" fill="{t["text"]}">'
-                + "".join(f'<tspan x="0" dy="{0 if i == 0 else fs * 1.1:.0f}">{l}</tspan>' for i, l in enumerate(lines)) + "</text>")
+        # labels as in the reference: one plain monospace line under the planet
+        text = (f'<text y="{19 + fs + 2}" text-anchor="middle" font-family="{MONO}" font-size="{fs}" fill="{t["text"]}">'
+                f'{name.replace(chr(10), " ")}</text>')
         if sub:
-            text += (f'<text y="{19 + fs + 2 + fs * 1.1 * (len(lines) - 1) + 17:.0f}" text-anchor="middle" font-family="{MONO}" '
-                     f'font-size="13" fill="{t["muted"]}">{sub}</text>')
+            text += (f'<text y="{19 + 2 * fs + 6}" text-anchor="middle" font-family="{MONO}" '
+                     f'font-size="{fs - 3}" fill="{t["muted"]}">{sub}</text>')
         delay = -dur * k / len(items)
         out.append(f'<g class="m{cls}" style="animation-delay:{delay:.2f}s" transform="translate({f(x)} {f(y)})">{mark}{text}</g>')
     css = f".m{cls}{{animation:e{cls} {dur}s linear infinite}}@keyframes e{cls}{{{keys}}}"
@@ -266,8 +266,8 @@ def solar(theme, photo_b64):
     W, H = 760, 600  # small viewBox so labels stay ~10px when GitHub scales it to 343px on a phone
     cx, cy = 380, 300
     # flattened orbits like the reference (it uses 2:1; 5:3 here so the inner labels clear the photo and its label)
-    r1, p1, c1 = orbit_ring(t, cx, cy, 200, 120, INNER, 90, 1, 40, 21, True)
-    r2, p2, c2 = orbit_ring(t, cx, cy, 320, 200, OUTER, 112.5, 2, 70, 21, False)
+    r1, p1, c1 = orbit_ring(t, cx, cy, 200, 120, INNER, 90, 1, 40, 15, True)
+    r2, p2, c2 = orbit_ring(t, cx, cy, 320, 200, OUTER, 112.5, 2, 70, 15, False)
     gd, gb, gcss = glass(t, W, H, 28, glow_at=(cx, cy), drift=22)
     rng = random.Random(7)
     stars = "".join(f'<circle cx="{rng.randint(20, W-20)}" cy="{rng.randint(20, H-20)}" r="{rng.choice((0.8, 1, 1.3))}"/>' for _ in range(70))
@@ -301,9 +301,6 @@ def solar(theme, photo_b64):
         f'<circle cx="{cx}" cy="{cy}" r="54" fill="none" stroke="{t["amber"]}" stroke-width="4"/>',
         p1, p2,
         f'<text x="32" y="{H-22}" font-family="{MONO}" font-size="13" fill="{t["muted"]}">inner = systems · outer = stack</text>',
-        # drawn last so a passing label never covers it
-        f'<rect x="{cx-98}" y="{cy+62}" width="196" height="32" rx="16" fill="{t["page"]}" fill-opacity=".8"/>',
-        f'<text x="{cx}" y="{cy+85}" text-anchor="middle" font-family="{MONO}" font-size="20" font-weight="700" letter-spacing="1.5" fill="{t["amber"]}">JASON APPROVES</text>',
         "</svg>"])
 
 
