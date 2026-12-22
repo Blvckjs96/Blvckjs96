@@ -24,19 +24,16 @@ MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 MOTION = "@media (prefers-reduced-motion: no-preference){%s}"
 
-# 5 wide x 9 tall: rows 0-6 cap height, rows 2-6 lower case, rows 7-8 descenders
-_ = "00000"
 GLYPHS = {
-    "J": ["00111", "00010", "00010", "00010", "00010", "10010", "01100", _, _],
-    "N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001", _, _],
-    "a": [_, _, "01110", "00001", "01111", "10001", "01111", _, _],
-    "s": [_, _, "01111", "10000", "01110", "00001", "11110", _, _],
-    "o": [_, _, "01110", "10001", "10001", "10001", "01110", _, _],
-    "n": [_, _, "10110", "11001", "10001", "10001", "10001", _, _],
-    "g": [_, _, "01111", "10001", "10001", "01111", "00001", "00001", "01110"],
-    "u": [_, _, "10001", "10001", "10001", "10011", "01101", _, _],
-    "y": [_, _, "10001", "10001", "10001", "01111", "00001", "00001", "01110"],
-    "e": [_, _, "01110", "10001", "11111", "10000", "01110", _, _],
+    "J": ["00111", "00010", "00010", "00010", "00010", "10010", "01100"],
+    "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+    "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+    "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+    "G": ["01110", "10001", "10000", "10111", "10001", "10001", "01111"],
+    "U": ["10001"] * 6 + ["01110"],
+    "Y": ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+    "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
 }
 
 
@@ -79,42 +76,37 @@ def svg_open(w, h, title, desc):
 
 # ---------------------------------------------------------------- hero
 def name_dots(t, x0, y0, pitch, rad):
-    """Jason / Nguyen in lit dots; each column fades in once, left to right."""
-    groups, col = {}, 0
-    for line, text in enumerate(["Jason", "Nguyen"]):
+    off, lit = [], []
+    col = 0
+    for line, text in enumerate(["JASON", "NGUYEN"]):
         cx = 0
         for ch in text:
             for r, row in enumerate(GLYPHS[ch]):
                 for c, bit in enumerate(row):
-                    if bit == "1":
-                        x, y = x0 + (cx + c) * pitch, y0 + line * pitch * 8 + r * pitch
-                        groups.setdefault(col + cx + c, []).append(f'<circle cx="{f(x)}" cy="{f(y)}" r="{rad}"/>')
+                    x, y = x0 + (cx + c) * pitch, y0 + line * pitch * 8.6 + r * pitch
+                    (lit if bit == "1" else off).append((col + cx + c, x, y))
             cx += 6
         col += cx
-    return f'<g fill="{t["teal"]}">' + "".join(
-        f'<g class="w" style="animation-delay:{c*.03:.2f}s">{"".join(v)}</g>' for c, v in sorted(groups.items())) + "</g>"
-
-
-# grid cell on the glasses where the single amber (human) dot sits
-AMBER_CELL = (32, 27)
+    groups = {}
+    for c, x, y in lit:
+        groups.setdefault(c, []).append(f'<circle cx="{f(x)}" cy="{f(y)}" r="{rad}"/>')
+    lit_svg = "".join(f'<g class="w" style="animation-delay:{c*.03:.2f}s">{"".join(v)}</g>' for c, v in sorted(groups.items()))
+    off_svg = "".join(f'<circle cx="{f(x)}" cy="{f(y)}" r="{rad*.62:.1f}"/>' for _, x, y in off)
+    return f'<g fill="{t["off"]}">{off_svg}</g><g fill="{t["teal"]}">{lit_svg}</g>'
 
 
 def halftone(t, theme, cx, cy, R, grid):
-    """Bust from the masked photo; not clipped to the ring, only faded off at the corners."""
     n = grid["size"]
     pitch = 2 * R / n
     maxr = pitch * .56
-    dots, amber = [], ""
+    dots = []
     for j in range(n):
         for i in range(n):
             x, y = cx - R + (i + .5) * pitch, cy - R + (j + .5) * pitch
-            if (x - cx) ** 2 + (y - cy) ** 2 > (R * 1.04) ** 2:
+            if (x - cx) ** 2 + (y - cy) ** 2 > (R - pitch * .3) ** 2:
                 continue
             k = j * n + i
             if grid["mask"][k] < 110:
-                continue
-            if (i, j) == AMBER_CELL:
-                amber = f'<circle cx="{f(x)}" cy="{f(y)}" r="{maxr*1.15:.2f}" fill="{t["amber"]}"/>'
                 continue
             lum = grid["lum"][k] / 255
             v = lum ** 1.5 if theme == "dark" else (1 - lum) ** .8
@@ -122,24 +114,26 @@ def halftone(t, theme, cx, cy, R, grid):
             if r < .55:
                 continue
             dots.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="{r:.2f}"/>')
-    return f'<g fill="{t["teal"]}">{"".join(dots)}</g>{amber}'
+    return f'<g fill="{t["teal"]}">{"".join(dots)}</g>'
 
 
 def hero(theme, grid, stats):
     t = THEMES[theme]
     W, H = 960, 480
-    gd, gb, gcss = glass(t, W, H, 28, glow_at=(735, 205))
-    pcx, pcy, R = 735, 200, 168
+    gd, gb, gcss = glass(t, W, H, 28, glow_at=(735, 215))
+    pcx, pcy, R = 735, 214, 148
+    a = math.radians(-38)
+    amber_dot = (pcx + 166 * math.cos(a), pcy + 166 * math.sin(a))
     cells = [("REPOSITORIES", stats["repositories"]), ("CONTRIBUTIONS", stats["contributions"]),
              ("SYSTEMS BUILDING", "4"), ("APPROVAL GATE", "Human")]
-    strip = [f'<line x1="40" y1="378" x2="920" y2="378" stroke="{t["muted"]}" stroke-opacity=".3"/>']
+    strip = [f'<line x1="40" y1="392" x2="920" y2="392" stroke="{t["muted"]}" stroke-opacity=".3"/>']
     for k, (label, value) in enumerate(cells):
         x = 40 + k * 222
         gate = label == "APPROVAL GATE"
-        strip.append(f'<text x="{x}" y="408" font-family="{MONO}" font-size="12" letter-spacing="2.5" fill="{t["muted"]}">{label}</text>'
-                     f'<text x="{x}" y="446" font-family="{MONO}" font-size="28" font-weight="700" fill="{t["amber"] if gate else t["text"]}">{value}</text>')
+        strip.append(f'<text x="{x}" y="418" font-family="{MONO}" font-size="12" letter-spacing="2.5" fill="{t["muted"]}">{label}</text>'
+                     f'<text x="{x}" y="452" font-family="{MONO}" font-size="28" font-weight="700" fill="{t["amber"] if gate else t["text"]}">{value}</text>')
         if k < 3:
-            strip.append(f'<circle cx="{x + 196}" cy="436" r="2.5" fill="{t["teal"]}"/>')
+            strip.append(f'<circle cx="{x + 196}" cy="442" r="2.5" fill="{t["teal"]}"/>')
     css = MOTION % (gcss +
                     ".w{animation:w .5s ease-out both}@keyframes w{from{opacity:.12}to{opacity:1}}"
                     f".scan{{transform-origin:{pcx}px {pcy}px;animation:scan 90s linear infinite}}@keyframes scan{{to{{transform:rotate(360deg)}}}}")
@@ -149,17 +143,18 @@ def hero(theme, grid, stats):
                  f"Python / TypeScript / React. AI that asks before it acts. Repositories: {stats['repositories']}. "
                  f"Contributions: {stats['contributions']}. Systems building: 4. Approval gate: Human."),
         f"<defs>{gd}</defs><style>{css}</style>", gb,
-        f'<text x="40" y="50" font-family="{MONO}" font-size="13" letter-spacing="3" fill="{t["muted"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
+        f'<text x="40" y="50" font-family="{MONO}" font-size="13" letter-spacing="2" fill="{t["muted"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
         f'<text x="920" y="50" text-anchor="end" font-family="{MONO}" font-size="13" letter-spacing="1" fill="{t["muted"]}">@Blvckjs96</text>',
-        f'<text x="40" y="100" font-family="{MONO}" font-size="16" letter-spacing="5" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
-        name_dots(t, 46, 126, 10.4, 4),
-        f'<text x="40" y="326" font-family="{MONO}" font-size="18" fill="{t["text"]}">Python / TypeScript / React</text>',
-        f'<text x="40" y="352" font-family="{SANS}" font-size="15" fill="{t["muted"]}">AI that asks before it acts.</text>',
-        # rings sit inside the bust, so the head breaks out of them as in the approved mockup
-        f'<circle cx="{pcx}" cy="{pcy+12}" r="132" fill="none" stroke="{t["teal"]}" stroke-opacity=".3"/>',
-        f'<g class="scan"><circle cx="{pcx}" cy="{pcy+12}" r="146" fill="none" stroke="{t["teal"]}" stroke-width="1.6" stroke-dasharray="2 10" stroke-opacity=".7"/>'
-        f'<path d="M{pcx-146} {pcy+12} A146 146 0 0 1 {pcx-103.2} {pcy+12-103.2}" fill="none" stroke="{t["teal"]}" stroke-width="2.5" stroke-linecap="round"/></g>',
+        f'<text x="40" y="104" font-family="{MONO}" font-size="20" letter-spacing="3" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
+        name_dots(t, 46, 132, 11.2, 4.3),
+        f'<text x="40" y="340" font-family="{MONO}" font-size="16" fill="{t["muted"]}">Python / TypeScript / React</text>',
+        f'<text x="40" y="372" font-family="{SANS}" font-size="23" font-weight="600" fill="{t["text"]}">AI that asks before it acts.</text>',
+        f'<circle cx="{pcx}" cy="{pcy}" r="{R+4}" fill="{t["page"]}" fill-opacity=".45"/>',
         halftone(t, theme, pcx, pcy, R, grid),
+        f'<circle cx="{pcx}" cy="{pcy}" r="158" fill="none" stroke="{t["teal"]}" stroke-opacity=".25"/>',
+        f'<g class="scan"><circle cx="{pcx}" cy="{pcy}" r="166" fill="none" stroke="{t["teal"]}" stroke-width="2" stroke-dasharray="2 9" stroke-opacity=".8"/>'
+        f'<path d="M{pcx-166} {pcy} A166 166 0 0 1 {pcx-117.4} {pcy-117.4}" fill="none" stroke="{t["teal"]}" stroke-width="3" stroke-linecap="round"/>'
+        f'<circle cx="{f(amber_dot[0])}" cy="{f(amber_dot[1])}" r="6" fill="{t["amber"]}"/></g>',
         *strip, "</svg>"])
 
 
