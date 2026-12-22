@@ -256,10 +256,11 @@ def shade(hexc, k):
 
 
 def city(theme, data):
-    """Last year's contribution calendar as an isometric skyline: one building per day,
-    height by count, the busiest day in amber (the latest one if tied)."""
+    """Last year's contribution calendar as an isometric city, laid out like github-profile-3d-contrib:
+    every day is a cell, empty days stay flat, busier days are taller; the busiest day is amber.
+    All buildings grow together once (3 s); without motion the finished city shows."""
     t = THEMES[theme]
-    W, H = 900, 400
+    W, H = 900, 420
     gd, gb, gcss = glass(t, W, H, 28, glow_at=(W * .75, H * .2), drift=20)
     days = []
     for w, week in enumerate(data["weeks"]):
@@ -268,8 +269,9 @@ def city(theme, data):
             days.append((w, d, count))
     top = max((c for _, _, c in days), default=0)
     peak = max(((c, w, d) for w, d, c in days), default=(0, 0, 0))[1:] if top else None
-    ux, uy, vx, vy = 9, 1.5, 5.6, -3.9  # one week to the right, one weekday back
-    ox, oy = 344, 292
+    active = sum(1 for *_, c in days if c)
+    ux, uy, vx, vy = 8.6, 4.97, -8.6, 4.97  # isometric: a week down-right, a weekday down-left
+    ox, oy = 388, 96
 
     def P(w, d, h=0):
         return (ox + w * ux + d * vx, oy + w * uy + d * vy - h)
@@ -277,35 +279,30 @@ def city(theme, data):
     def poly(pts, fill):
         return f'<polygon points="{" ".join(f"{f(x)},{f(y)}" for x, y in pts)}" fill="{fill}"/>'
 
-    nweeks = len(data["weeks"])
-    base = poly([P(-.3, -.3), P(nweeks + .3, -.3), P(nweeks + .3, 7.3), P(-.3, 7.3)], t["teal"])
-    blds = []
-    for w, d, c in sorted(days, key=lambda x: (-x[1], x[0])):
-        if not c:
-            continue
-        h = 8 + 118 * math.sqrt(c / top)
-        col = t["amber"] if (w, d) == peak else CITY[theme][min(3, int(4 * c / (top + 1)))]
-        a, b = P(w + .04, d + .04), P(w + .96, d + .04)
-        cc, dd = P(w + .96, d + .96), P(w + .04, d + .96)
+    cells = []
+    for w, d, c in sorted(days, key=lambda x: (x[0] + x[1], x[0])):  # back to front
+        h = 2.6 + 112 * math.sqrt(c / top) if c else 2.6
+        col = (t["amber"] if (w, d) == peak else CITY[theme][min(3, int(4 * c / (top + 1)))]) if c else t["off"]
+        a, b, cc, dd = P(w + .04, d + .04), P(w + .96, d + .04), P(w + .96, d + .96), P(w + .04, d + .96)
         up = lambda p: (p[0], p[1] - h)
-        blds.append(f'<g class="b" style="animation-delay:{w*.025:.2f}s">'
-                    + poly([a, b, up(b), up(a)], shade(col, .72)) + poly([b, cc, up(cc), up(b)], shade(col, .52))
-                    + poly([up(a), up(b), up(cc), up(dd)], col) + "</g>")
-    css = MOTION % (gcss + ".b{transform-box:fill-box;transform-origin:50% 100%;animation:grow .7s ease-out both}"
-                    "@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}")
-    private = (f'<text x="40" y="190" font-family="{MONO}" font-size="15" fill="{t["teal"]}">Private contributions included</text>'
-               if data.get("private") else "")
+        faces = (poly([dd, cc, up(cc), up(dd)], shade(col, .72)) + poly([cc, b, up(b), up(cc)], shade(col, .52))
+                 + poly([up(a), up(b), up(cc), up(dd)], col))
+        cells.append(f'<g class="b">{faces}</g>' if c else faces)
+    css = MOTION % (gcss + ".b{transform-box:fill-box;transform-origin:50% 100%;animation:grow 3s ease-out both}"
+                    "@keyframes grow{from{transform:scaleY(.04)}to{transform:scaleY(1)}}")
+    line = lambda y, s, size=17, col=t["muted"]: f'<text x="40" y="{y}" font-family="{SANS}" font-size="{size}" font-weight="600" fill="{col}">{s}</text>'
     return "".join([
         svg_open(W, H, "Contribution City",
-                 f"{data['contributions']} contributions in the last year, drawn as a skyline: every building is a day, "
-                 "taller means more contributions, and the busiest day is amber."),
+                 f"{data['contributions']} contributions in the last year over {active} active days, busiest day {top}, "
+                 "drawn as an isometric city: every cell is a day, taller means more contributions, the busiest day is amber."),
         f"<defs>{gd}</defs><style>{css}</style>", gb,
-        f'<text x="40" y="58" font-family="{MONO}" font-size="15" letter-spacing="2" fill="{t["teal"]}">CONTRIBUTION CITY</text>',
-        f'<text x="40" y="128" font-family="{SANS}" font-size="60" font-weight="800" fill="{t["text"]}">{data["contributions"]}</text>',
-        f'<text x="40" y="160" font-family="{SANS}" font-size="17" fill="{t["muted"]}">contributions in the last year</text>',
-        private,
-        f'<text x="40" y="{H-30}" font-family="{MONO}" font-size="14" fill="{t["muted"]}">@Blvckjs96</text>',
-        f'<g fill-opacity=".16">{base}</g>', *blds, "</svg>"])
+        f'<text x="40" y="58" font-family="{MONO}" font-size="15" font-weight="700" letter-spacing="2.5" fill="{t["teal"]}">CONTRIBUTION CITY</text>',
+        f'<text x="40" y="116" font-family="{SANS}" font-size="50" font-weight="800" fill="{t["text"]}">{data["contributions"]}</text>',
+        line(144, "contributions in the last year"),
+        line(186, f"{active} active days", 16, t["teal"]),
+        line(212, f"Busiest day: {top}", 16, t["teal"]),
+        f'<text x="40" y="{H-34}" font-family="{MONO}" font-size="14" fill="{t["muted"]}">@Blvckjs96</text>',
+        *cells, "</svg>"])
 
 
 # ---------------------------------------------------------------- buttons
