@@ -70,7 +70,7 @@ Every building is a day; taller means more contributions.
   <img alt="Solar System: Jason's photo at the centre as the sun, ringed in amber. Planets are his top languages across his GitHub repos, each on its own orbit with its share; moons are repos, comets are recent pushes." src="assets/solar-system-light.svg" width="100%">
 </picture>
 
-**Languages** `TypeScript` `JavaScript` `Python` `C++` `SQL` `HTML · CSS`  
+**Languages** `TypeScript` `JavaScript` `Python` `Rust` `C++` `SQL` `HTML · CSS`  
 **Frontend** `React` `Next.js` `Redux` `Three.js` `Electron` `Tailwind CSS`  
 **Backend** `Node.js` `Express` `NestJS` `FastAPI · SSE` `Django` `REST · WebSocket` `JWT · OAuth2`  
 **Data** `PostgreSQL` `MySQL` `MongoDB` `Redis` `Prisma` `TypeORM`  
