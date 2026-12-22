@@ -58,13 +58,15 @@ def sg_text(s, x, y, size, fill, anchor="start", track=0, extra=""):
     return f'<g fill="{fill}"{extra}>{"".join(parts)}</g>'
 
 
-def name_block(cap, gap):
-    """JASON / NGUYEN in Space Grotesk Bold, cap height `cap`: what name_dots fills with its dot screen."""
+def name_block(cap, gap, fill="inherit", grow=0):
+    """Jason / Nguyen in Space Grotesk Bold, cap height `cap`: what name_dots fills with its dot screen."""
     k = cap / SG["cap"]
     lines = []
-    for i, word in enumerate(("JASON", "NGUYEN")):
+    for i, word in enumerate(("Jason", "Nguyen")):
         width = sum(SG["glyphs"][c][0] for c in word) * k + 2 * (len(word) - 1)
-        lines.append((sg_text(word, 0, cap + i * (cap + gap), cap / SG["cap"] * SG["upm"], "inherit", track=2), width))
+        # grow: px of extra weight, as a stroke in the glyphs' own (scaled) units
+        extra = f' stroke="{fill}" stroke-width="{grow / k * SG["cap"] / SG["upm"]:.0f}" stroke-linejoin="round"' if grow else ""
+        lines.append((sg_text(word, 0, cap + i * (cap + gap), cap / SG["cap"] * SG["upm"], fill, track=2, extra=extra), width))
     return lines
 MOTION = "@media (prefers-reduced-motion: no-preference){%s}"
 
@@ -106,21 +108,25 @@ def svg_open(w, h, title, desc):
 
 
 # ---------------------------------------------------------------- hero
-def name_dots(t, x0, y0, cap=64):
-    """JASON / NGUYEN as Space Grotesk Bold outlines filled with a fine dot screen,
+def name_dots(t, x0, y0, cap=72):
+    """Jason / Nguyen as Space Grotesk Bold outlines filled with a light dot screen (the Anthony Fu look),
     over a faint dot field; the letters wipe in once from the left."""
-    pitch, gap = 3.6, 24
-    lines = name_block(cap, gap)
+    pitch, gap, desc = 4.4, 20, 22  # desc: room for the g and y below the second line
+    # the glyphs are scaled paths, so the dot pattern can't fill them directly (it would scale too):
+    # they become a mask over a rect painted with the dots in hero coordinates
+    lines = name_block(cap, gap, "#fff", grow=2.5)
     paths = f'<g transform="translate({x0} {y0})">{"".join(p for p, _ in lines)}</g>'
     w = max(width for _, width in lines)
-    h = 2 * cap + gap
+    h = 2 * cap + gap + desc
+    ink = t["text"]
     return (f'<defs><pattern id="nd" width="{pitch}" height="{pitch}" patternUnits="userSpaceOnUse">'
-            f'<circle cx="{pitch/2}" cy="{pitch/2}" r="1.45" fill="{t["teal"]}"/></pattern>'
+            f'<circle cx="{pitch/2}" cy="{pitch/2}" r="1.3" fill="{ink}"/></pattern>'
             f'<pattern id="nf" width="{pitch}" height="{pitch}" patternUnits="userSpaceOnUse">'
-            f'<circle cx="{pitch/2}" cy="{pitch/2}" r=".8" fill="{t["off"]}"/></pattern>'
-            f'<clipPath id="nc"><rect class="rv" x="{x0-6}" y="{y0-10}" width="{f(w+12)}" height="{h+24}"/></clipPath></defs>'
-            f'<rect x="{x0-8}" y="{y0-12}" width="{f(w+16)}" height="{h+24}" fill="url(#nf)"/>'
-            f'<g clip-path="url(#nc)" fill="url(#nd)" stroke="{t["teal"]}" stroke-opacity=".45" stroke-width=".8">{paths}</g>')
+            f'<circle cx="{pitch/2}" cy="{pitch/2}" r=".55" fill="{t["off"]}"/></pattern>'
+            f'<clipPath id="nc"><rect class="rv" x="{x0-6}" y="{y0-10}" width="{f(w+12)}" height="{h+20}"/></clipPath>'
+            f'<mask id="nm" maskUnits="userSpaceOnUse" x="{x0-10}" y="{y0-12}" width="{f(w+20)}" height="{h+24}">{paths}</mask></defs>'
+            f'<rect x="{x0-8}" y="{y0-12}" width="{f(w+16)}" height="{h+20}" fill="url(#nf)"/>'
+            f'<g clip-path="url(#nc)"><rect x="{x0-10}" y="{y0-12}" width="{f(w+20)}" height="{h+24}" fill="url(#nd)" mask="url(#nm)"/></g>')
 
 
 def halftone(t, theme, cx, cy, R, grid):
@@ -169,14 +175,14 @@ def hero(theme, grid, stats):
                     f".scan{{transform-origin:{pcx}px {pcy}px;animation:scan 90s linear infinite}}@keyframes scan{{to{{transform:rotate(360deg)}}}}")
     return "".join([
         svg_open(W, H, "Jason Nguyen: Living Identity",
-                 "Hello, world. I'm Jason Nguyen, in teal dots, beside a halftone dot portrait in a scan ring. "
+                 "Hello, world. I'm Jason Nguyen, in a dot screen, beside a halftone dot portrait in a scan ring. "
                  f"Python / TypeScript / React. AI that asks before it acts. Repositories: {stats['repositories']}. "
                  f"Contributions: {stats['contributions']}. Systems building: 4. Approval gate: Human."),
         f"<defs>{gd}</defs><style>{css}</style>", gb,
         f'<text x="40" y="50" font-family="{MONO}" font-size="13" letter-spacing="2" fill="{t["muted"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
         f'<text x="920" y="50" text-anchor="end" font-family="{MONO}" font-size="13" letter-spacing="1" fill="{t["muted"]}">@Blvckjs96</text>',
         f'<text x="40" y="104" font-family="{MONO}" font-size="20" letter-spacing="3" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
-        name_dots(t, 42, 128),
+        name_dots(t, 42, 118),
         f'<text x="40" y="340" font-family="{MONO}" font-size="16" fill="{t["muted"]}">Python / TypeScript / React</text>',
         sg_text("AI that asks before it acts.", 40, 372, 24, t["text"]),
         f'<circle cx="{pcx}" cy="{pcy}" r="{R+4}" fill="{t["page"]}" fill-opacity=".45"/>',
