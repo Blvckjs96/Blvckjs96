@@ -1,11 +1,12 @@
 """Build the profile's self-hosted SVGs, dark and light:
   assets/hero-*.svg          Living Identity hero
   assets/solar-system-*.svg  stack in orbit
+  assets/city-*.svg          Contribution City, from tools/profile-data.json
   assets/btn-website-*.svg, assets/btn-linkedin-*.svg  Work with me buttons
 Run: python3 tools/build_assets.py   (stdlib only; reads tools/portrait-grid.json and tools/portrait-center.jpg)
 No text links, no external fonts or images. Every animation sits inside
 prefers-reduced-motion: no-preference, and the static frame is the finished picture."""
-import base64, json, math, random
+import base64, datetime, json, math, random
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,19 +24,6 @@ THEMES = {
 MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace"
 SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 MOTION = "@media (prefers-reduced-motion: no-preference){%s}"
-
-GLYPHS = {
-    "J": ["00111", "00010", "00010", "00010", "00010", "10010", "01100"],
-    "A": ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
-    "S": ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
-    "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
-    "N": ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
-    "G": ["01110", "10001", "10000", "10111", "10001", "10001", "01111"],
-    "U": ["10001"] * 6 + ["01110"],
-    "Y": ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
-    "E": ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
-}
-
 
 def f(v):
     return f"{v:.1f}".rstrip("0").rstrip(".")
@@ -75,24 +63,21 @@ def svg_open(w, h, title, desc):
 
 
 # ---------------------------------------------------------------- hero
-def name_dots(t, x0, y0, pitch, rad):
-    off, lit = [], []
-    col = 0
-    for line, text in enumerate(["JASON", "NGUYEN"]):
-        cx = 0
-        for ch in text:
-            for r, row in enumerate(GLYPHS[ch]):
-                for c, bit in enumerate(row):
-                    x, y = x0 + (cx + c) * pitch, y0 + line * pitch * 8.6 + r * pitch
-                    (lit if bit == "1" else off).append((col + cx + c, x, y))
-            cx += 6
-        col += cx
-    groups = {}
-    for c, x, y in lit:
-        groups.setdefault(c, []).append(f'<circle cx="{f(x)}" cy="{f(y)}" r="{rad}"/>')
-    lit_svg = "".join(f'<g class="w" style="animation-delay:{c*.03:.2f}s">{"".join(v)}</g>' for c, v in sorted(groups.items()))
-    off_svg = "".join(f'<circle cx="{f(x)}" cy="{f(y)}" r="{rad*.62:.1f}"/>' for _, x, y in off)
-    return f'<g fill="{t["off"]}">{off_svg}</g><g fill="{t["teal"]}">{lit_svg}</g>'
+def name_dots(t, x0, y0, name):
+    """JASON / NGUYEN as bold letter outlines (tools/name-paths.json) filled with a fine dot screen,
+    over a faint dot field; the letters wipe in once from the left."""
+    pitch, gap = 3.6, 24
+    paths = "".join(f'<path transform="translate({x0} {f(y0 + i * (name["cap"] + gap))})" d="{l["d"]}"/>'
+                    for i, l in enumerate(name["lines"]))
+    w = max(l["width"] for l in name["lines"])
+    h = 2 * name["cap"] + gap
+    return (f'<defs><pattern id="nd" width="{pitch}" height="{pitch}" patternUnits="userSpaceOnUse">'
+            f'<circle cx="{pitch/2}" cy="{pitch/2}" r="1.45" fill="{t["teal"]}"/></pattern>'
+            f'<pattern id="nf" width="{pitch}" height="{pitch}" patternUnits="userSpaceOnUse">'
+            f'<circle cx="{pitch/2}" cy="{pitch/2}" r=".8" fill="{t["off"]}"/></pattern>'
+            f'<clipPath id="nc"><rect class="rv" x="{x0-6}" y="{y0-10}" width="{f(w+12)}" height="{h+24}"/></clipPath></defs>'
+            f'<rect x="{x0-8}" y="{y0-12}" width="{f(w+16)}" height="{h+24}" fill="url(#nf)"/>'
+            f'<g clip-path="url(#nc)" fill="url(#nd)" stroke="{t["teal"]}" stroke-opacity=".45" stroke-width=".8">{paths}</g>')
 
 
 def halftone(t, theme, cx, cy, R, grid):
@@ -119,7 +104,7 @@ def halftone(t, theme, cx, cy, R, grid):
     return f'<g fill="{t["teal"]}">{"".join(dots)}</g>'
 
 
-def hero(theme, grid, stats):
+def hero(theme, grid, stats, name):
     t = THEMES[theme]
     W, H = 960, 480
     gd, gb, gcss = glass(t, W, H, 28, glow_at=(735, 215))
@@ -137,7 +122,7 @@ def hero(theme, grid, stats):
         if k < 3:
             strip.append(f'<circle cx="{x + 196}" cy="442" r="2.5" fill="{t["teal"]}"/>')
     css = MOTION % (gcss +
-                    ".w{animation:w .5s ease-out both}@keyframes w{from{opacity:.12}to{opacity:1}}"
+                    ".rv{transform-box:fill-box;transform-origin:0 0;animation:rv 1.6s cubic-bezier(.4,0,.2,1) both}@keyframes rv{from{transform:scaleX(0)}to{transform:scaleX(1)}}"
                     f".scan{{transform-origin:{pcx}px {pcy}px;animation:scan 90s linear infinite}}@keyframes scan{{to{{transform:rotate(360deg)}}}}")
     return "".join([
         svg_open(W, H, "Jason Nguyen: Living Identity",
@@ -148,7 +133,7 @@ def hero(theme, grid, stats):
         f'<text x="40" y="50" font-family="{MONO}" font-size="13" letter-spacing="2" fill="{t["muted"]}">HUMAN IN THE LOOP / LIVING IDENTITY</text>',
         f'<text x="920" y="50" text-anchor="end" font-family="{MONO}" font-size="13" letter-spacing="1" fill="{t["muted"]}">@Blvckjs96</text>',
         f'<text x="40" y="104" font-family="{MONO}" font-size="20" letter-spacing="3" fill="{t["teal"]}">HELLO, WORLD. I\'M</text>',
-        name_dots(t, 46, 132, 11.2, 5.2),
+        name_dots(t, 42, 128, name),
         f'<text x="40" y="340" font-family="{MONO}" font-size="16" fill="{t["muted"]}">Python / TypeScript / React</text>',
         f'<text x="40" y="372" font-family="{SANS}" font-size="23" font-weight="600" fill="{t["text"]}">AI that asks before it acts.</text>',
         f'<circle cx="{pcx}" cy="{pcy}" r="{R+4}" fill="{t["page"]}" fill-opacity=".45"/>',
@@ -160,40 +145,74 @@ def hero(theme, grid, stats):
         *strip, "</svg>"])
 
 
-# ---------------------------------------------------------------- solar system
-INNER = ["Argo", "Cine Studio", "Portfolio3D", "Messenger\nBubble"]
-# full names are in the README line under the image; these fit at 375px
-OUTER = ["Python", "TypeScript", "React · Three", "FastAPI · SSE", "MCP", "Ollama", "Workers + D1", "Qdrant"]
+# ---------------------------------------------------------------- logos
+def _badge(fill, text, ink="#ffffff", fs=12, stroke=None):
+    s = f' stroke="{stroke}" stroke-width="1.5"' if stroke else ""
+    return (f'<circle r="19" fill="{fill}"{s}/>'
+            f'<text y="{fs*.36:.1f}" text-anchor="middle" font-family="{SANS}" font-size="{fs}" font-weight="800" fill="{ink}">{text}</text>')
 
 
-def orbit_ring(t, cx, cy, r, names, start, cls, fs, dot, color):
-    items = []
-    for k, name in enumerate(names):
-        a = math.radians(start + 360 * k / len(names))
+# simple shapes drawn here, no external images; brand colours so each reads at a glance
+LOGOS = {
+    "python": '<circle r="19" fill="#ffffff" stroke="#d0d7de"/>'
+              '<rect x="-12" y="-12" width="15" height="15" rx="4.5" fill="#3776ab"/><rect x="-3" y="-3" width="15" height="15" rx="4.5" fill="#ffd43b"/>'
+              '<circle cx="-7.5" cy="-7.5" r="1.8" fill="#fff"/><circle cx="7.5" cy="7.5" r="1.8" fill="#fff"/>',
+    "typescript": '<rect x="-17" y="-17" width="34" height="34" rx="6" fill="#3178c6"/>'
+                  f'<text x="14" y="13" text-anchor="end" font-family="{SANS}" font-size="15" font-weight="800" fill="#fff">TS</text>',
+    "react": '<circle r="19" fill="#20232a"/><g fill="none" stroke="#61dafb" stroke-width="1.6">'
+             '<ellipse rx="14" ry="5.3"/><ellipse rx="14" ry="5.3" transform="rotate(60)"/><ellipse rx="14" ry="5.3" transform="rotate(120)"/></g>'
+             '<circle r="2.6" fill="#61dafb"/>',
+    "fastapi": '<circle r="19" fill="#009688"/><path d="M2-13-8 2h7l-3 11 11-16h-7z" fill="#fff"/>',
+    "mcp": _badge("#8b5cf6", "MCP", fs=10),
+    "ollama": _badge("#ffffff", "Ol", ink="#1f2328", fs=13, stroke="#d0d7de"),
+    "cloudflare": '<circle r="19" fill="#ffffff" stroke="#d0d7de"/><g fill="#f38020"><circle cx="-5" cy="2" r="6.5"/>'
+                  '<circle cx="3" cy="-2" r="8.5"/><circle cx="10" cy="4" r="5"/><rect x="-12" y="3" width="26" height="6" rx="3"/></g>',
+    "qdrant": _badge("#dc244c", "Qd", fs=13),
+}
+
+
+def system_badge(t, text):
+    return _badge(t["teal"], text, ink=t["page"], fs=13)
+
+
+# (name, small sub-label, logo); full stack names are also in the README line under the image
+INNER = [("Argo", "assistant", "Ar"), ("Cine Studio", "AI film", "CS"),
+         ("Portfolio3D", "jasonngdev.com", "P3"), ("Messenger\nBubble", "", "Mb")]
+OUTER = [("Python", "", "python"), ("TypeScript", "", "typescript"), ("React", "Three.js", "react"),
+         ("FastAPI", "SSE", "fastapi"), ("MCP", "tools", "mcp"), ("Ollama", "local models", "ollama"),
+         ("Cloudflare", "Workers + D1", "cloudflare"), ("Qdrant", "vectors", "qdrant")]
+
+
+def orbit_ring(t, cx, cy, r, items, start, cls, fs, inner):
+    out = []
+    for k, (name, sub, logo) in enumerate(items):
+        a = math.radians(start + 360 * k / len(items))
         x, y = cx + r * math.cos(a), cy + r * math.sin(a)
         lines = name.split("\n")
-        half = max(max(len(l) for l in lines) * fs * .31, fs * 1.6 * len(lines)) + 4
+        half = max(max(len(l) for l in lines) * fs * .31, len(sub) * 4.6, 46) + 4
+        mark = system_badge(t, logo) if inner else LOGOS[logo]
+        text = (f'<text y="{19 + fs + 2}" text-anchor="middle" font-family="{SANS}" font-size="{fs}" font-weight="700" fill="{t["text"]}">'
+                + "".join(f'<tspan x="0" dy="{0 if i == 0 else fs * 1.1:.0f}">{l}</tspan>' for i, l in enumerate(lines)) + "</text>")
+        if sub:
+            text += (f'<text y="{19 + fs + 2 + fs * 1.1 * (len(lines) - 1) + 17:.0f}" text-anchor="middle" font-family="{MONO}" '
+                     f'font-size="13" fill="{t["muted"]}">{sub}</text>')
         # transparent ring makes the group's box centred on the planet, so the label can counter-rotate in place
-        items.append(f'<g transform="translate({f(x)} {f(y)})"><g class="u{cls}">'
-                     f'<circle r="{f(half)}" fill="none"/>'
-                     f'<circle r="{dot+5}" fill="{color}" fill-opacity=".18"/><circle r="{dot}" fill="{color}"/>'
-                     f'<text y="{f(dot + fs + 4)}" text-anchor="middle" font-family="{SANS}" font-size="{fs}" font-weight="600" fill="{t["text"]}">'
-                     + "".join(f'<tspan x="0" dy="{0 if i == 0 else fs * 1.1:.0f}">{l}</tspan>' for i, l in enumerate(lines)) + '</text></g></g>')
-    return f'<g class="o{cls}">{"".join(items)}</g>'
+        out.append(f'<g transform="translate({f(x)} {f(y)})"><g class="u{cls}"><circle r="{f(half)}" fill="none"/>{mark}{text}</g></g>')
+    return f'<g class="o{cls}">{"".join(out)}</g>'
 
 
 def solar(theme, photo_b64):
     t = THEMES[theme]
-    W, H = 720, 680  # small viewBox so labels stay ~11px when GitHub scales it to 343px on a phone
+    W, H = 720, 700  # small viewBox so labels stay ~10-11px when GitHub scales it to 343px on a phone
     cx, cy = 360, 340
     gd, gb, gcss = glass(t, W, H, 28, glow_at=(cx, cy), drift=22)
     rng = random.Random(7)
     stars = "".join(f'<circle cx="{rng.randint(20, W-20)}" cy="{rng.randint(20, H-20)}" r="{rng.choice((0.8, 1, 1.3))}"/>' for _ in range(70))
-    comets = [((700, 40), (620, 66), "recent push"), ((700, 668), (610, 640), "PR awaiting approval")]
+    comets = [((700, 40), (620, 66), "recent push"), ((700, 690), (640, 668), "PR awaiting approval")]
     comet_svg = "".join(
         f'<g class="c{n}"><line x1="{a[0]}" y1="{a[1]}" x2="{b[0]}" y2="{b[1]}" stroke="{t["muted"]}" stroke-opacity=".6" stroke-width="1.5"/>'
         f'<circle cx="{b[0]}" cy="{b[1]}" r="4" fill="{t["text"]}"/>'
-        f'<text x="{b[0] - 12}" y="{b[1]+5}" text-anchor="end" font-family="{MONO}" font-size="15" fill="{t["muted"]}">{label}</text></g>'
+        f'<text x="{b[0] - 12}" y="{b[1]+5}" text-anchor="end" font-family="{MONO}" font-size="14" fill="{t["muted"]}">{label}</text></g>'
         for n, (a, b, label) in enumerate(comets))
     css = MOTION % (gcss +
                     f".o1,.o2{{transform-origin:{cx}px {cy}px}}.u1,.u2{{transform-box:fill-box;transform-origin:center}}"
@@ -207,9 +226,9 @@ def solar(theme, photo_b64):
                 f'<stop offset="1" stop-color="{t["amber"]}" stop-opacity="0"/></radialGradient>')
     return "".join([
         svg_open(W, H, "My stack, in orbit",
-                 "Jason at the centre as the approval gate. Inner orbit, systems being built: " + ", ".join(INNER) +
-                 ". Outer orbit, stack: Python, TypeScript, React and Three.js, FastAPI and SSE, MCP, Ollama and local models, "
-                 "Cloudflare Workers and D1, Qdrant vectors."),
+                 "Jason at the centre as the approval gate. Inner orbit, systems being built: Argo, Cine Studio, Portfolio3D, "
+                 "Messenger-Bubble. Outer orbit, stack: Python, TypeScript, React and Three.js, FastAPI and SSE, MCP, "
+                 "Ollama and local models, Cloudflare Workers and D1, Qdrant vectors."),
         f"<defs>{gd}{clip}{sun_glow}</defs><style>{css}</style>", gb,
         f'<g fill="{t["star"]}" fill-opacity=".45">{stars}</g>',
         f'<text x="32" y="46" font-family="{MONO}" font-size="16" letter-spacing="2" fill="{t["muted"]}">SOLAR SYSTEM · @Blvckjs96</text>',
@@ -219,12 +238,74 @@ def solar(theme, photo_b64):
         f'<circle cx="{cx}" cy="{cy}" r="110" fill="url(#sg)"/>',
         f'<image href="data:image/jpeg;base64,{photo_b64}" x="{cx-52}" y="{cy-52}" width="104" height="104" clip-path="url(#ph)"/>',
         f'<circle cx="{cx}" cy="{cy}" r="54" fill="none" stroke="{t["amber"]}" stroke-width="4"/>',
-        orbit_ring(t, cx, cy, 140, INNER, -90, 1, 24, 8, t["teal"]),
-        orbit_ring(t, cx, cy, 250, OUTER, -112.5, 2, 23, 6, t["orbit"]),
+        orbit_ring(t, cx, cy, 140, INNER, -90, 1, 21, True),
+        orbit_ring(t, cx, cy, 250, OUTER, -112.5, 2, 21, False),
+        f'<text x="32" y="{H-22}" font-family="{MONO}" font-size="13" fill="{t["muted"]}">inner = systems · outer = stack</text>',
         # drawn last so a passing label never covers it
         f'<rect x="{cx-98}" y="{cy+62}" width="196" height="32" rx="16" fill="{t["page"]}" fill-opacity=".8"/>',
         f'<text x="{cx}" y="{cy+85}" text-anchor="middle" font-family="{MONO}" font-size="20" font-weight="700" letter-spacing="1.5" fill="{t["amber"]}">JASON APPROVES</text>',
         "</svg>"])
+
+
+# ---------------------------------------------------------------- contribution city
+CITY = {"dark": ["#134e4a", "#0f766e", "#14b8a6", "#2dd4bf"], "light": ["#99f6e4", "#2dd4bf", "#0d9488", "#0f766e"]}
+
+
+def shade(hexc, k):
+    return "#" + "".join(f"{round(int(hexc[i:i+2], 16) * k):02x}" for i in (1, 3, 5))
+
+
+def city(theme, data):
+    """Last year's contribution calendar as an isometric skyline: one building per day,
+    height by count, the busiest day in amber (the latest one if tied)."""
+    t = THEMES[theme]
+    W, H = 900, 400
+    gd, gb, gcss = glass(t, W, H, 28, glow_at=(W * .75, H * .2), drift=20)
+    days = []
+    for w, week in enumerate(data["weeks"]):
+        for date, count in week:
+            d = (datetime.date.fromisoformat(date).weekday() + 1) % 7  # GitHub rows start on Sunday
+            days.append((w, d, count))
+    top = max((c for _, _, c in days), default=0)
+    peak = max(((c, w, d) for w, d, c in days), default=(0, 0, 0))[1:] if top else None
+    ux, uy, vx, vy = 9, 1.5, 5.6, -3.9  # one week to the right, one weekday back
+    ox, oy = 344, 292
+
+    def P(w, d, h=0):
+        return (ox + w * ux + d * vx, oy + w * uy + d * vy - h)
+
+    def poly(pts, fill):
+        return f'<polygon points="{" ".join(f"{f(x)},{f(y)}" for x, y in pts)}" fill="{fill}"/>'
+
+    nweeks = len(data["weeks"])
+    base = poly([P(-.3, -.3), P(nweeks + .3, -.3), P(nweeks + .3, 7.3), P(-.3, 7.3)], t["teal"])
+    blds = []
+    for w, d, c in sorted(days, key=lambda x: (-x[1], x[0])):
+        if not c:
+            continue
+        h = 8 + 118 * math.sqrt(c / top)
+        col = t["amber"] if (w, d) == peak else CITY[theme][min(3, int(4 * c / (top + 1)))]
+        a, b = P(w + .04, d + .04), P(w + .96, d + .04)
+        cc, dd = P(w + .96, d + .96), P(w + .04, d + .96)
+        up = lambda p: (p[0], p[1] - h)
+        blds.append(f'<g class="b" style="animation-delay:{w*.025:.2f}s">'
+                    + poly([a, b, up(b), up(a)], shade(col, .72)) + poly([b, cc, up(cc), up(b)], shade(col, .52))
+                    + poly([up(a), up(b), up(cc), up(dd)], col) + "</g>")
+    css = MOTION % (gcss + ".b{transform-box:fill-box;transform-origin:50% 100%;animation:grow .7s ease-out both}"
+                    "@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}")
+    private = (f'<text x="40" y="190" font-family="{MONO}" font-size="15" fill="{t["teal"]}">Private contributions included</text>'
+               if data.get("private") else "")
+    return "".join([
+        svg_open(W, H, "Contribution City",
+                 f"{data['contributions']} contributions in the last year, drawn as a skyline: every building is a day, "
+                 "taller means more contributions, and the busiest day is amber."),
+        f"<defs>{gd}</defs><style>{css}</style>", gb,
+        f'<text x="40" y="58" font-family="{MONO}" font-size="15" letter-spacing="2" fill="{t["teal"]}">CONTRIBUTION CITY</text>',
+        f'<text x="40" y="128" font-family="{SANS}" font-size="60" font-weight="800" fill="{t["text"]}">{data["contributions"]}</text>',
+        f'<text x="40" y="160" font-family="{SANS}" font-size="17" fill="{t["muted"]}">contributions in the last year</text>',
+        private,
+        f'<text x="40" y="{H-30}" font-family="{MONO}" font-size="14" fill="{t["muted"]}">@Blvckjs96</text>',
+        f'<g fill-opacity=".16">{base}</g>', *blds, "</svg>"])
 
 
 # ---------------------------------------------------------------- buttons
@@ -283,13 +364,16 @@ def ratio(a, b):
 def main():
     OUT.mkdir(exist_ok=True)
     grid = json.loads((TOOLS / "portrait-grid.json").read_text())
-    # live numbers, refreshed daily by .github/workflows/profile-3d.yml
-    stats = json.loads((TOOLS / "profile-stats.json").read_text())
+    # live numbers and calendar, refreshed daily by .github/workflows/profile-3d.yml
+    data = json.loads((TOOLS / "profile-data.json").read_text())
+    name = json.loads((TOOLS / "name-paths.json").read_text())
+    stats = {"repositories": str(data["repositories"]), "contributions": str(data["contributions"])}
     photo = base64.b64encode((TOOLS / "portrait-center.jpg").read_bytes()).decode()
     files = {}
     for theme in THEMES:
-        files[f"hero-{theme}.svg"] = hero(theme, grid, stats)
+        files[f"hero-{theme}.svg"] = hero(theme, grid, stats, name)
         files[f"solar-system-{theme}.svg"] = solar(theme, photo)
+        files[f"city-{theme}.svg"] = city(theme, data)
         for kind in BTN:
             files[f"btn-{kind}-{theme}.svg"] = button(kind, theme)
     for name, body in files.items():

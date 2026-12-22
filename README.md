@@ -38,7 +38,11 @@ Products, not assignments.
 
 ## 03 The city I built this year
 
-<img alt="Contribution City: Jason's GitHub contributions over the last year as a 3D skyline, one building per day" src="profile-3d-contrib/profile-city.svg" width="100%">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/city-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/city-light.svg">
+  <img alt="Contribution City: Jason's contributions over the last year as an isometric skyline, one building per day, the busiest day in amber, with the yearly total." src="assets/city-light.svg" width="100%">
+</picture>
 
 Every building is a day; taller means more contributions.
 
