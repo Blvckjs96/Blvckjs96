@@ -16,7 +16,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Fetch repository count and the last year's contribution calendar
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # PROFILE_READ_TOKEN: Jason's read-only token so the language mix counts private repos; falls back to public only
+          GH_TOKEN: ${{ secrets.PROFILE_READ_TOKEN || secrets.GITHUB_TOKEN }}
         run: sh tools/fetch_profile_data.sh "${{ github.repository_owner }}"
       - name: Redraw the hero counts and the city
         run: python3 tools/build_assets.py

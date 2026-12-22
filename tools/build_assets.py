@@ -268,7 +268,7 @@ def solar(theme, photo_b64, data):
     shares = ", ".join(f"{n} {p:.0f}%" for n, p, _ in top5)
     return "".join([
         svg_open(W, H, "Languages in orbit",
-                 f"Jason's photo at the centre as the sun, ringed in amber. Planets are his top languages across public "
+                 f"Jason's photo at the centre as the sun, ringed in amber. Planets are his top languages across all his "
                  f"GitHub repos: {shares}. Moons are repos, comets are recent pushes: {', '.join(recent)}."),
         f"<defs>{gd}{clip}{defs}</defs><style>{css}</style>", gb,
         f'<g fill="{t["star"]}" fill-opacity=".45">{stars}</g>',

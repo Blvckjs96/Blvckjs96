@@ -51,7 +51,7 @@ Every building is a day; taller means more contributions.
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/solar-system-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/solar-system-light.svg">
-  <img alt="Solar System: Jason's photo at the centre as the sun, ringed in amber. Planets are his top languages across public GitHub repos, each on its own orbit with its share; moons are repos, comets are recent pushes." src="assets/solar-system-light.svg" width="100%">
+  <img alt="Solar System: Jason's photo at the centre as the sun, ringed in amber. Planets are his top languages across his GitHub repos, each on its own orbit with its share; moons are repos, comets are recent pushes." src="assets/solar-system-light.svg" width="100%">
 </picture>
 
 Stack: Python, TypeScript, React and Three.js, FastAPI with SSE, MCP, Ollama and local models, Cloudflare Workers + D1, Qdrant for vectors.
