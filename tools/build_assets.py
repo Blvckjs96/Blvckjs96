@@ -307,10 +307,10 @@ def city(theme, data):
 
 # ---------------------------------------------------------------- buttons
 BTN = {
-    "website": dict(label="My website", dark=dict(fill=("#f59e0b", .26), fill2=("#f59e0b", .10), ink="#fde68a", line="#f59e0b"),
-                    light=dict(fill=("#fef3c7", 1), fill2=("#fde68a", 1), ink="#78350f", line="#b45309")),
-    "linkedin": dict(label="LinkedIn", dark=dict(fill=("#2dd4bf", .24), fill2=("#2dd4bf", .08), ink="#ccfbf1", line="#2dd4bf"),
-                     light=dict(fill=("#ccfbf1", 1), fill2=("#99f6e4", 1), ink="#134e4a", line="#0f766e")),
+    "website": dict(label="My website", dark=dict(fill=("#f59e0b", .26), fill2=("#f59e0b", .10), ink="#fde68a", line="#f59e0b", glow="#fcd34d"),
+                    light=dict(fill=("#fef3c7", 1), fill2=("#fde68a", 1), ink="#78350f", line="#b45309", glow="#d97706")),
+    "linkedin": dict(label="LinkedIn", dark=dict(fill=("#2dd4bf", .24), fill2=("#2dd4bf", .08), ink="#ccfbf1", line="#2dd4bf", glow="#5eead4"),
+                     light=dict(fill=("#ccfbf1", 1), fill2=("#99f6e4", 1), ink="#134e4a", line="#0f766e", glow="#0d9488")),
 }
 
 
@@ -328,7 +328,11 @@ def button(kind, theme):
     b = BTN[kind]
     c = b[theme]
     W, H = 232, 72
-    css = MOTION % ".spec{animation:spec 7s ease-in-out infinite}@keyframes spec{0%,30%{transform:translateX(-130px)}100%{transform:translateX(260px)}}"
+    # a short bright arc runs round the border, like the template's Visit button; static, it rests at the top left
+    css = MOTION % (".spec{animation:spec 7s ease-in-out infinite}@keyframes spec{0%,30%{transform:translateX(-130px)}100%{transform:translateX(260px)}}"
+                    ".run{animation:run 4.5s linear infinite}@keyframes run{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}")
+    arc = (f'<rect class="run" x="2" y="2" width="{W-4}" height="{H-4}" rx="34" pathLength="100" fill="none" stroke="{c["glow"]}" '
+           'stroke-width="{w}" stroke-opacity="{o}" stroke-linecap="round" stroke-dasharray="18 82"{x}/>')
     return "".join([
         svg_open(W, H, b["label"], b["label"]),
         f'<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1">{stop(0, c["fill"])}{stop(1, c["fill2"])}</linearGradient>'
@@ -336,11 +340,13 @@ def button(kind, theme):
         f'<stop offset=".5" stop-color="{c["line"]}" stop-opacity=".5"/><stop offset="1" stop-color="{c["line"]}" stop-opacity=".35"/></linearGradient>'
         '<linearGradient id="s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/>'
         '<stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-        f'<clipPath id="c"><rect x="2" y="2" width="{W-4}" height="{H-4}" rx="34"/></clipPath></defs><style>{css}</style>',
+        f'<clipPath id="c"><rect x="2" y="2" width="{W-4}" height="{H-4}" rx="34"/></clipPath>'
+        '<filter id="g" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="1.6"/></filter></defs><style>{css}</style>',
         f'<rect x="2" y="2" width="{W-4}" height="{H-4}" rx="34" fill="url(#f)"/>',
         f'<g clip-path="url(#c)"><rect x="8" y="5" width="{W-16}" height="24" rx="12" fill="#fff" fill-opacity=".14"/>'
         f'<g class="spec"><rect x="0" y="-20" width="44" height="{H+40}" fill="url(#s)" transform="rotate(20 22 36)"/></g></g>',
         f'<rect x="2" y="2" width="{W-4}" height="{H-4}" rx="34" fill="none" stroke="url(#e)" stroke-width="2"/>',
+        arc.format(w=6, o=.75, x=' filter="url(#g)"'), arc.format(w=2.5, o=1, x=""),
         icon(kind, c),
         f'<text x="64" y="44" font-family="{SANS}" font-size="23" font-weight="700" fill="{c["ink"]}">{b["label"]}</text>',
         "</svg>"])
