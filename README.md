@@ -61,9 +61,9 @@ Stack: Python, TypeScript, React and Three.js, FastAPI with SSE, MCP, Ollama and
 Open to full-stack + AI roles and freelance projects. One form for job, client, or other.
 
 <p>
-  <a href="https://jasonngdev.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-website-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/btn-website-light.svg"><img alt="My website" src="assets/btn-website-light.svg" height="64"></picture></a>
+  <a href="https://jasonngdev.com"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-website-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/btn-website-light.svg"><img alt="My website" src="assets/btn-website-light.svg" height="48"></picture></a>
   &nbsp;
-  <a href="https://www.linkedin.com/in/jason-nguyen-65054527a/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-linkedin-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/btn-linkedin-light.svg"><img alt="LinkedIn" src="assets/btn-linkedin-light.svg" height="64"></picture></a>
+  <a href="https://www.linkedin.com/in/jason-nguyen-65054527a/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/btn-linkedin-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/btn-linkedin-light.svg"><img alt="LinkedIn" src="assets/btn-linkedin-light.svg" height="48"></picture></a>
 </p>
 
 jasonngdev.com
