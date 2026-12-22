@@ -248,7 +248,7 @@ def solar(theme, photo_b64):
 
 
 # ---------------------------------------------------------------- contribution city
-CITY = {"dark": ["#134e4a", "#0f766e", "#14b8a6", "#2dd4bf"], "light": ["#99f6e4", "#2dd4bf", "#0d9488", "#0f766e"]}
+CITY = {"dark": ["#1d9a8e", "#14b8a6", "#2dd4bf", "#5eead4"], "light": ["#99f6e4", "#2dd4bf", "#0d9488", "#0f766e"]}
 
 
 def shade(hexc, k):
@@ -285,7 +285,8 @@ def city(theme, data):
         col = (t["amber"] if (w, d) == peak else CITY[theme][min(3, int(4 * c / (top + 1)))]) if c else t["off"]
         a, b, cc, dd = P(w + .04, d + .04), P(w + .96, d + .04), P(w + .96, d + .96), P(w + .04, d + .96)
         up = lambda p: (p[0], p[1] - h)
-        faces = (poly([dd, cc, up(cc), up(dd)], shade(col, .72)) + poly([cc, b, up(b), up(cc)], shade(col, .52))
+        kl, kr = (.82, .64) if theme == "dark" else (.72, .52)  # lighter sides on the dark panel so low buildings still read
+        faces = (poly([dd, cc, up(cc), up(dd)], shade(col, kl)) + poly([cc, b, up(b), up(cc)], shade(col, kr))
                  + poly([up(a), up(b), up(cc), up(dd)], col))
         cells.append(f'<g class="b">{faces}</g>' if c else faces)
     css = MOTION % (gcss + ".b{transform-box:fill-box;transform-origin:50% 100%;animation:grow 3s ease-out both}"
