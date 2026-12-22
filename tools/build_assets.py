@@ -197,110 +197,90 @@ def hero(theme, grid, stats):
         *strip, "</svg>"])
 
 
-# ---------------------------------------------------------------- logos
-def _badge(fill, text, ink="#ffffff", fs=12, stroke=None):
-    s = f' stroke="{stroke}" stroke-width="1.5"' if stroke else ""
-    return (f'<circle r="19" fill="{fill}"{s}/>'
-            f'<text y="{fs*.36:.1f}" text-anchor="middle" font-family="{SANS}" font-size="{fs}" font-weight="800" fill="{ink}">{text}</text>')
+# ---------------------------------------------------------------- solar system
+LANG_ICONS = json.loads((TOOLS / "lang-icons.json").read_text())  # simple-icons (CC0) glyphs, 24x24
+K = 760 / 880  # the reference is drawn on 880x520; same layout, scaled so labels stay legible on a phone
+# the reference's five orbits: (rx, period s, start offset s)
+ORBITS = [(130, 18.0, 0.0), (180, 29.3, 18.1), (230, 42.4, 10.0), (280, 56.9, 48.6), (330, 72.8, 34.4)]
 
 
-# simple shapes drawn here, no external images; brand colours so each reads at a glance
-LOGOS = {
-    "python": '<circle r="19" fill="#ffffff" stroke="#d0d7de"/>'
-              '<rect x="-12" y="-12" width="15" height="15" rx="4.5" fill="#3776ab"/><rect x="-3" y="-3" width="15" height="15" rx="4.5" fill="#ffd43b"/>'
-              '<circle cx="-7.5" cy="-7.5" r="1.8" fill="#fff"/><circle cx="7.5" cy="7.5" r="1.8" fill="#fff"/>',
-    "typescript": '<rect x="-17" y="-17" width="34" height="34" rx="6" fill="#3178c6"/>'
-                  f'<text x="14" y="13" text-anchor="end" font-family="{SANS}" font-size="15" font-weight="800" fill="#fff">TS</text>',
-    "react": '<circle r="19" fill="#20232a"/><g fill="none" stroke="#61dafb" stroke-width="1.6">'
-             '<ellipse rx="14" ry="5.3"/><ellipse rx="14" ry="5.3" transform="rotate(60)"/><ellipse rx="14" ry="5.3" transform="rotate(120)"/></g>'
-             '<circle r="2.6" fill="#61dafb"/>',
-    "fastapi": '<circle r="19" fill="#009688"/><path d="M2-13-8 2h7l-3 11 11-16h-7z" fill="#fff"/>',
-    "mcp": _badge("#8b5cf6", "MCP", fs=10),
-    "ollama": _badge("#ffffff", "Ol", ink="#1f2328", fs=13, stroke="#d0d7de"),
-    "cloudflare": '<circle r="19" fill="#ffffff" stroke="#d0d7de"/><g fill="#f38020"><circle cx="-5" cy="2" r="6.5"/>'
-                  '<circle cx="3" cy="-2" r="8.5"/><circle cx="10" cy="4" r="5"/><rect x="-12" y="3" width="26" height="6" rx="3"/></g>',
-    "qdrant": _badge("#dc244c", "Qd", fs=13),
-}
+def ellipse_at(cx, cy, rx, ry, frac):
+    # the reference starts on the left and runs down, right, up: angle 180 deg, decreasing
+    a = math.radians(180 - 360 * frac)
+    return cx + rx * math.cos(a), cy + ry * math.sin(a)
 
 
-def system_badge(t, text):
-    return _badge(t["teal"], text, ink=t["page"], fs=13)
-
-
-# (name, small sub-label, logo); full stack names are also in the README line under the image
-INNER = [("Argo", "assistant", "Ar"), ("Cine Studio", "AI film", "CS"),
-         ("Portfolio3D", "jasonngdev.com", "P3"), ("Messenger\nBubble", "", "Mb")]
-OUTER = [("Python", "", "python"), ("TypeScript", "", "typescript"), ("React", "Three.js", "react"),
-         ("FastAPI", "SSE", "fastapi"), ("MCP", "tools", "mcp"), ("Ollama", "local models", "ollama"),
-         ("Cloudflare", "Workers + D1", "cloudflare"), ("Qdrant", "vectors", "qdrant")]
-
-
-def orbit_ring(t, cx, cy, rx, ry, items, start, cls, dur, fs, inner):
-    """Items riding one ellipse, like the solar-system reference: each planet only translates along the
-    path, so labels stay upright. The static frame is each planet's own spot; CSS keyframes take over in motion."""
+def planet(t, i, lang, pct, color, moons, top, cx, cy):
+    rx0, dur, ahead = ORBITS[i]
+    rx, ry = rx0 * K, rx0 * K / 2
+    r = (13 + 9.5 * math.sqrt(pct / top)) * K
     steps = 48  # shortcut: a 48-point polygon stands in for the ellipse path, invisible at this size
-    pts = [(cx + rx * math.cos(math.radians(start - 360 * i / steps)), cy + ry * math.sin(math.radians(start - 360 * i / steps)))
-           for i in range(steps + 1)]
-    keys = "".join(f"{100 * i / steps:.3f}%{{transform:translate({f(x)}px,{f(y)}px)}}" for i, (x, y) in enumerate(pts))
-    out = []
-    for k, (name, sub, logo) in enumerate(items):
-        a = math.radians(start - 360 * k / len(items))
-        x, y = cx + rx * math.cos(a), cy + ry * math.sin(a)
-        mark = system_badge(t, logo) if inner else LOGOS[logo]
-        # labels as in the reference: one plain monospace line under the planet
-        text = (f'<text y="{19 + fs + 2}" text-anchor="middle" font-family="{MONO}" font-size="{fs}" fill="{t["text"]}">'
-                f'{name.replace(chr(10), " ")}</text>')
-        if sub:
-            text += (f'<text y="{19 + 2 * fs + 6}" text-anchor="middle" font-family="{MONO}" '
-                     f'font-size="{fs - 3}" fill="{t["muted"]}">{sub}</text>')
-        delay = -dur * k / len(items)
-        out.append(f'<g class="m{cls}" style="animation-delay:{delay:.2f}s" transform="translate({f(x)} {f(y)})">{mark}{text}</g>')
-    css = f".m{cls}{{animation:e{cls} {dur}s linear infinite}}@keyframes e{cls}{{{keys}}}"
-    ring = (f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" fill="none" stroke="{t["orbit"]}" '
-            f'stroke-opacity="{.35 if inner else .25}" stroke-dasharray="3 7"/>')
-    return ring, "".join(out), css
+    keys = "".join(f"{100 * n / steps:.3f}%{{transform:translate({f(x)}px,{f(y)}px)}}"
+                   for n, (x, y) in ((n, ellipse_at(cx, cy, rx, ry, n / steps)) for n in range(steps + 1)))
+    x, y = ellipse_at(cx, cy, rx, ry, ahead / dur)
+    ink = "#1f2328" if lum(color) > .5 else "#ffffff"
+    d = LANG_ICONS.get(lang)
+    s = r * 1.04
+    mark = (f'<path transform="translate({f(-s/2)} {f(-s/2)}) scale({s/24:.3f})" d="{d}" fill="{ink}"/>' if d else
+            f'<text y="{f(r*.33)}" text-anchor="middle" font-family="{MONO}" font-size="{f(r*.85)}" font-weight="700" fill="{ink}">{lang[:2]}</text>')
+    moon = "".join(f'<g class="mo{m}"><circle cx="{f(r + 9 + 7 * m)}" r="2.3" fill="{t["muted"]}"/></g>' for m in range(moons))
+    label = "<1%" if pct < .5 else f"{pct:.0f}%"
+    body = (f'<g class="pl{i}" style="animation-delay:-{ahead}s" transform="translate({f(x)} {f(y)})">'
+            f'<circle r="{f(r)}" fill="{color}"/><circle r="{f(r)}" fill="url(#shade)"/>{mark}{moon}'
+            f'<text y="{f(r + 15)}" text-anchor="middle" font-family="{MONO}" font-size="13" fill="{t["text"]}">{lang} {label}</text></g>')
+    ring = (f'<ellipse cx="{cx}" cy="{cy}" rx="{f(rx)}" ry="{f(ry)}" fill="none" stroke="{t["orbit"]}" '
+            f'stroke-opacity=".3" stroke-dasharray="3 6"/>')
+    css = f".pl{i}{{animation:o{i} {dur}s linear infinite}}@keyframes o{i}{{{keys}}}"
+    return ring, body, css
 
 
-def solar(theme, photo_b64):
+def solar(theme, photo_b64, data):
     t = THEMES[theme]
-    W, H = 760, 600  # small viewBox so labels stay ~10px when GitHub scales it to 343px on a phone
-    cx, cy = 380, 300
-    # flattened orbits like the reference (it uses 2:1; 5:3 here so the inner labels clear the photo and its label)
-    r1, p1, c1 = orbit_ring(t, cx, cy, 200, 120, INNER, 90, 1, 40, 15, True)
-    r2, p2, c2 = orbit_ring(t, cx, cy, 320, 200, OUTER, 112.5, 2, 70, 15, False)
+    W, H = 760, 450
+    cx, cy = 380, 233
+    login = "Blvckjs96"
+    langs = data["languages"]
+    total = sum(l["size"] for l in langs) or 1
+    top5 = [(l["name"], 100 * l["size"] / total, l["color"] or t["teal"]) for l in langs[:5]]
+    # moons = repos whose main language it is, at most two like the reference
+    moons = {n: min(2, data["primary"].count(n)) for n, _, _ in top5}
+    parts = [planet(t, i, n, p, c, moons[n], top5[0][1], cx, cy) for i, (n, p, c) in enumerate(top5)]
+    recent = [r for r in data["recent"] if r.lower() != login.lower()][:3]
+    a, b = (-60 * K, 90 * K), (1000 * K, 230 * K)  # the reference's path, 30 px lower to clear the title
+    comet_svg = "".join(
+        f'<g class="cm" style="animation-delay:{4 * n}s" opacity="0"><line x2="-78" y2="-21" stroke="{t["text"]}" stroke-opacity=".6" stroke-width="2"/>'
+        f'<circle r="3.5" fill="{t["text"]}"/><text x="8" y="-6" font-family="{MONO}" font-size="13" fill="{t["text"]}" opacity=".85">{name}</text></g>'
+        for n, name in enumerate(recent))
     gd, gb, gcss = glass(t, W, H, 28, glow_at=(cx, cy), drift=22)
     rng = random.Random(7)
-    stars = "".join(f'<circle cx="{rng.randint(20, W-20)}" cy="{rng.randint(20, H-20)}" r="{rng.choice((0.8, 1, 1.3))}"/>' for _ in range(70))
-    comets = [((W - 20, 40), (W - 100, 66), "recent push"), ((W - 20, H - 10), (W - 80, H - 32), "PR awaiting approval")]
-    comet_svg = "".join(
-        f'<g class="c{n}"><line x1="{a[0]}" y1="{a[1]}" x2="{b[0]}" y2="{b[1]}" stroke="{t["muted"]}" stroke-opacity=".6" stroke-width="1.5"/>'
-        f'<circle cx="{b[0]}" cy="{b[1]}" r="4" fill="{t["text"]}"/>'
-        f'<text x="{b[0] - 12}" y="{b[1]+5}" text-anchor="end" font-family="{MONO}" font-size="14" fill="{t["muted"]}">{label}</text></g>'
-        for n, (a, b, label) in enumerate(comets))
-    css = MOTION % (gcss +
-                    # timings from the solar-system reference: orbits of 18-73 s, a 4 s sun pulse, 12 s comets
-                    c1 + c2 +
+    stars = "".join(f'<circle cx="{rng.randint(20, W-20)}" cy="{rng.randint(20, H-20)}" r="{rng.choice((0.6, 0.9, 1.2))}"/>' for _ in range(60))
+    css = MOTION % (gcss + "".join(c for _, _, c in parts) +
+                    # moons, sun pulse and comets as in the reference
+                    ".mo0{animation:sp0 4s linear infinite}.mo1{animation:sp0 6s linear infinite}@keyframes sp0{to{transform:rotate(360deg)}}"
                     f".sp{{transform-origin:{cx}px {cy}px;animation:sp 4s ease-in-out infinite}}@keyframes sp{{50%{{transform:scale(1.12)}}}}"
-                    ".c0,.c1{animation:cm 12s linear infinite}.c1{animation-delay:-6s}"
-                    "@keyframes cm{0%{opacity:0;transform:translate(-24px,-10px)}5%{opacity:1}60%{opacity:1}70%,100%{opacity:0;transform:none}}")
-    clip = f'<clipPath id="ph"><circle cx="{cx}" cy="{cy}" r="52"/></clipPath>'
-    sun_glow = (f'<radialGradient id="sg"><stop offset="0" stop-color="{t["amber"]}" stop-opacity=".35"/>'
-                f'<stop offset="1" stop-color="{t["amber"]}" stop-opacity="0"/></radialGradient>')
+                    f".cm{{animation:cm 12s linear infinite}}@keyframes cm{{0%{{opacity:0;transform:translate({f(a[0])}px,{f(a[1])}px)}}"
+                    f"5%,60%{{opacity:1}}70%,100%{{opacity:0}}100%{{transform:translate({f(b[0])}px,{f(b[1])}px)}}}}")
+    clip = f'<clipPath id="ph"><circle cx="{cx}" cy="{cy}" r="{f(34*K)}"/></clipPath>'
+    defs = (f'<radialGradient id="sg"><stop offset="0" stop-color="{t["amber"]}" stop-opacity=".4"/>'
+            f'<stop offset="1" stop-color="{t["amber"]}" stop-opacity="0"/></radialGradient>'
+            '<radialGradient id="shade" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".3"/>'
+            '<stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient>')
+    shares = ", ".join(f"{n} {p:.0f}%" for n, p, _ in top5)
     return "".join([
-        svg_open(W, H, "My stack, in orbit",
-                 "Jason at the centre as the approval gate. Inner orbit, systems being built: Argo, Cine Studio, Portfolio3D, "
-                 "Messenger-Bubble. Outer orbit, stack: Python, TypeScript, React and Three.js, FastAPI and SSE, MCP, "
-                 "Ollama and local models, Cloudflare Workers and D1, Qdrant vectors."),
-        f"<defs>{gd}{clip}{sun_glow}</defs><style>{css}</style>", gb,
+        svg_open(W, H, "Languages in orbit",
+                 f"Jason's photo at the centre as the sun, ringed in amber. Planets are his top languages across public "
+                 f"GitHub repos: {shares}. Moons are repos, comets are recent pushes: {', '.join(recent)}."),
+        f"<defs>{gd}{clip}{defs}</defs><style>{css}</style>", gb,
         f'<g fill="{t["star"]}" fill-opacity=".45">{stars}</g>',
-        f'<text x="32" y="46" font-family="{MONO}" font-size="16" letter-spacing="2" fill="{t["muted"]}">SOLAR SYSTEM · @Blvckjs96</text>',
-        r1, r2,
+        f'<text x="24" y="38" font-family="{MONO}" font-size="13" letter-spacing="1.6" fill="{t["muted"]}">SOLAR SYSTEM · @{login.upper()}</text>',
+        "".join(r for r, _, _ in parts),
+        # outer planets first, so inner ones pass in front
+        "".join(p for _, p, _ in reversed(parts)),
+        f'<circle class="sp" cx="{cx}" cy="{cy}" r="{f(90*K)}" fill="url(#sg)"/>',
+        f'<circle cx="{cx}" cy="{cy}" r="{f(38*K)}" fill="{t["amber"]}"/>',
+        f'<image href="data:image/jpeg;base64,{photo_b64}" x="{f(cx-34*K)}" y="{f(cy-34*K)}" width="{f(68*K)}" height="{f(68*K)}" clip-path="url(#ph)"/>',
         comet_svg,
-        f'<circle class="sp" cx="{cx}" cy="{cy}" r="110" fill="url(#sg)"/>',
-        f'<image href="data:image/jpeg;base64,{photo_b64}" x="{cx-52}" y="{cy-52}" width="104" height="104" clip-path="url(#ph)"/>',
-        f'<circle cx="{cx}" cy="{cy}" r="54" fill="none" stroke="{t["amber"]}" stroke-width="4"/>',
-        p1, p2,
-        f'<text x="32" y="{H-22}" font-family="{MONO}" font-size="13" fill="{t["muted"]}">inner = systems · outer = stack</text>',
+        f'<text x="{W-24}" y="{H-16}" text-anchor="end" font-family="{MONO}" font-size="12" fill="{t["muted"]}">planets = languages · moons = repos · comets = recent pushes</text>',
         "</svg>"])
 
 
@@ -435,7 +415,7 @@ def main():
     files = {}
     for theme in THEMES:
         files[f"hero-{theme}.svg"] = hero(theme, grid, stats)
-        files[f"solar-system-{theme}.svg"] = solar(theme, photo)
+        files[f"solar-system-{theme}.svg"] = solar(theme, photo, data)
         files[f"city-{theme}.svg"] = city(theme, data)
         for kind in BTN:
             files[f"btn-{kind}-{theme}.svg"] = button(kind, theme)
