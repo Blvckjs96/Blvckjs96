@@ -22,9 +22,9 @@ Full-stack products and local-first AI systems: agents, memory, and media pipeli
 
 ### Experience
 
-- **CTO**, Engenium `Dec 2025 – Present`
-- **Intern**, SuperINTRO `Nov 2024 – Jan 2025`
-- **Freelance Full-Stack Developer** `2023 – Present`
+- **CTO**, Engenium `Dec 2025 ⁠–⁠ Present`
+- **Intern**, SuperINTRO `Nov 2024 ⁠–⁠ Jan 2025`
+- **Freelance Full-Stack Developer** `2023 ⁠–⁠ Present`
 
 ### Education
 
