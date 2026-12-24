@@ -71,11 +71,12 @@ Every building is a day; taller means more contributions.
 </picture>
 
 **Languages** `TypeScript` `JavaScript` `Python` `Rust` `C++` `SQL` `HTML · CSS`  
-**Frontend** `React` `Next.js` `Redux` `Three.js` `Electron` `Tailwind CSS`  
-**Backend** `Node.js` `Express` `NestJS` `FastAPI · SSE` `Django` `REST · WebSocket` `JWT · OAuth2`  
-**Data** `PostgreSQL` `MySQL` `MongoDB` `Redis` `Prisma` `TypeORM`  
-**AI** `LLM APIs` `RAG` `MCP` `Ollama` `ChromaDB` `Qdrant` `PyTorch` `OpenCV` `Whisper` `BERT`  
-**Infra** `Cloudflare Workers + D1` `AWS` `Docker` `CI/CD` `Git` `Jest`
+**Frontend** `React` `Redux` `Three.js` `Electron` `Tailwind CSS`  
+**Backend** `Node.js` `Express` `FastAPI · SSE` `REST · WebSocket` `JWT · OAuth2`  
+**Data** `PostgreSQL` `MongoDB` `Redis`  
+**AI** `LLM APIs` `RAG` `MCP` `Ollama` `ChromaDB` `Qdrant` `PyTorch` `OpenCV` `Whisper`  
+**Infra** `Cloudflare Workers + D1` `Docker` `CI/CD` `Git`  
+**Learning next** `Next.js` `NestJS` `Django` `MySQL` `Prisma` `TypeORM` `BERT` `AWS` `Jest`
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/section-05-dark.svg">
